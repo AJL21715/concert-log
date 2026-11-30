@@ -89,12 +89,21 @@ h2 span{font:700 14px Archivo,system-ui,sans-serif;margin-left:8px;color:var(--i
 #gigFields{display:grid;gap:14px}
 .check{align-self:end;display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:15px;cursor:pointer;width:fit-content}
 .check input{width:22px;height:22px;accent-color:var(--pink);flex:none}
-#opts{position:absolute;z-index:5;top:100%;left:0;right:0;margin:4px 0 0;padding:4px;list-style:none;background:var(--paper);border:2px solid var(--ink);border-radius:8px;max-height:280px;overflow-y:auto;box-shadow:0 6px 0 color-mix(in srgb,var(--ink) 18%,transparent)}
-#opts li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:6px 10px;border-radius:5px;cursor:pointer;font-weight:700;overflow-wrap:anywhere}
-#opts li span{font-size:13px;font-weight:500;color:var(--mute);white-space:nowrap}
-#opts li:hover,#opts li.on{background:color-mix(in srgb,var(--ink) 12%,transparent)}
-#opts li.new{font-weight:500}
-.hint{margin:0;font-size:14px;font-weight:500;color:var(--pink);min-height:1.45em}
+.opts{margin:0;padding:4px;list-style:none;background:var(--paper);border:2px solid var(--ink);border-radius:8px;max-height:280px;overflow-y:auto;box-shadow:0 6px 0 color-mix(in srgb,var(--ink) 18%,transparent)}
+.opts li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:6px 10px;border-radius:5px;cursor:pointer;font-weight:700;overflow-wrap:anywhere}
+.opts li span{font-size:13px;font-weight:500;color:var(--mute);white-space:nowrap}
+.opts li:hover,.opts li.on{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.opts li.new{font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips:empty{display:none}
+.chips button{min-height:38px;padding:0 10px 0 13px;border-radius:999px;font-size:14px;display:flex;align-items:center;gap:8px;background:var(--ink);color:var(--paper)}
+.chips button::after{content:"\00d7";font-size:19px;line-height:1}
+.hist{font-size:14px;border-left:4px solid var(--pink);padding:2px 0 2px 12px;display:grid;gap:4px}
+.hist b{font-size:15px}
+.hist ul{margin:0;padding-left:1.1em;color:var(--mute);display:grid;gap:2px}
+.with{font-size:14px;font-weight:500;overflow-wrap:anywhere}
+.hint{margin:0;font-size:14px;font-weight:500;color:var(--pink)}
+.hint:empty{display:none}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
 #del{margin-left:auto;border-color:var(--pink);color:var(--pink)}
 footer{margin-top:40px;padding-top:14px;border-top:2px solid color-mix(in srgb,var(--ink) 25%,transparent);display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;font-size:14px;font-weight:500}
@@ -145,8 +154,9 @@ footer button:hover{background:none;color:var(--pink)}
       <div class="field" id="combo">
         <label for="artist">Artist or band</label>
         <input id="artist" required maxlength="120" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="opts" placeholder="Start typing to find one you have added before">
-        <ul id="opts" role="listbox" hidden></ul>
+        <ul id="opts" class="opts" role="listbox" hidden></ul>
       </div>
+      <div class="hist" id="hist" hidden></div>
       <div id="gigFields">
         <div class="row">
           <div class="field" id="exactF"><label for="date">Date</label><input id="date" type="date"></div>
@@ -155,14 +165,20 @@ footer button:hover{background:none;color:var(--pink)}
             <label class="check"><input type="checkbox" id="unsure">Not sure of the exact date</label>
         </div>
         <div class="row">
-          <div class="field"><label for="venue">Venue</label><input id="venue" list="venues" maxlength="120"></div>
+          <div class="field"><label for="venue">Venue or arena</label><input id="venue" maxlength="120" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="venOpts" placeholder="Start typing to find one you have been to"><ul id="venOpts" class="opts" role="listbox" hidden></ul></div>
           <div class="field"><label for="city">Town or city</label><input id="city" list="cities" maxlength="80"></div>
         </div>
+        <div class="field">
+          <label for="sup">Support acts you saw</label>
+          <div class="chips" id="chips"></div>
+          <input id="sup" maxlength="120" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="supOpts" placeholder="Type a name, then pick it or press Enter">
+          <ul id="supOpts" class="opts" role="listbox" hidden></ul>
+        </div>
       </div>
-      <div class="field"><label for="notes">Notes</label><input id="notes" maxlength="300" placeholder="Support act, who you went with, best song"></div>
+      <div class="field"><label for="notes">Notes</label><input id="notes" maxlength="300" placeholder="Who you went with, best song, anything else"></div>
       <p class="hint" id="hint"></p>
       <div class="acts"><button class="go" type="submit" id="save">Save gig</button><button type="button" id="cancel">Cancel</button><button type="button" id="del" hidden>Delete</button></div>
-      <datalist id="venues"></datalist><datalist id="cities"></datalist>
+      <datalist id="cities"></datalist>
     </form>
     <main id="list"></main>
     <footer>
@@ -194,7 +210,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+
 const now=()=>new Date().toISOString();
 const uid=()=>window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const f=$('f'),list=$('list'),artist=$('artist'),opts=$('opts'),date=$('date'),venue=$('venue'),city=$('city'),notes=$('notes'),del=$('del'),save=$('save'),unsure=$('unsure'),amonth=$('amonth'),ayear=$('ayear');
+const f=$('f'),list=$('list'),artist=$('artist'),date=$('date'),venue=$('venue'),city=$('city'),notes=$('notes'),del=$('del'),save=$('save'),unsure=$('unsure'),amonth=$('amonth'),ayear=$('ayear');
 
 /* ---------- data: kept on this device, mirrored to one JSON file in a private GitHub repo ---------- */
 let token=ls.get('cl.key')||'',recs=[],sha=null,syncing=false,again=false,first=false,gigs=[];
@@ -250,36 +266,46 @@ function remove(id){const i=recs.findIndex(r=>r.id===id);if(i>=0)recs[i]={id,del
 function commit(){recs.sort((x,y)=>x.id<y.id?-1:1);ls.set('cl.data',JSON.stringify(recs));build();render();sync()}
 
 /* ---------- derived view of the data ---------- */
-let editId=null,fMode='new',toastT=0,askKey=false;
-let M={t:today(),A:new Map(),dated:[],up:[],seen:[],wishes:[]};
+let editId=null,fMode='new',toastT=0,askKey=false,sups=[];
+let M={t:today(),A:new Map(),V:new Map(),dated:[],up:[],seen:[],wishes:[]};
+const place=g=>[g.venue,g.city].map(v=>String(v||'').trim()).filter(Boolean).join(', ');
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function build(){
-  const t=today(),A=new Map(),dated=[],wishes=[];
+  const t=today(),A=new Map(),V=new Map(),dated=[],wishes=[];
+  const reg=n=>{const k=key(n);if(!k)return null;if(!A.has(k))A.set(k,{k,name:String(n).trim().replace(/\s+/g,' '),seen:0,head:0,sup:0,last:null,next:null,wish:null,all:[]});return A.get(k)};
   gigs=recs.filter(r=>r&&!r.deleted).map(r=>({...r})).sort((a,b)=>String(a.added||'')<String(b.added||'')?-1:1);
   for(const g of gigs){
-    const k=key(g.artist);if(!k)continue;
-    if(!A.has(k))A.set(k,{k,name:String(g.artist).trim(),seen:0,last:null,next:null,wish:null,all:[]});
+    g.support=Array.isArray(g.support)?g.support.map(s=>String(s).trim()).filter(Boolean):[];
+    if(!reg(g.artist))continue;
     g.wish=!okDate(g.date);(g.wish?wishes:dated).push(g);
   }
   dated.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
-  for(const g of dated){const a=A.get(key(g.artist));a.all.push(g);g.nth=a.all.length;if(g.date<=t){a.seen++;a.last=g}else if(!a.next)a.next=g}
+  for(const g of dated){
+    const done=new Set();
+    for(const [n,role] of [[g.artist,'head'],...g.support.map(s=>[s,'sup'])]){
+      const a=reg(n);if(!a||done.has(a.k))continue;done.add(a.k);
+      a.all.push({g,role});if(role==='head')g.nth=a.all.length;
+      if(g.date<=t){a.seen++;a[role]++;a.last={g,role}}else if(!a.next)a.next=g;
+    }
+    const vk=key(g.venue);
+    if(vk){const v=V.get(vk)||{k:vk,name:String(g.venue).trim(),city:'',n:0};v.n++;if(g.city)v.city=String(g.city).trim();V.set(vk,v)}
+  }
   for(const g of wishes)A.get(key(g.artist)).wish=g;
   wishes.sort((a,b)=>String(a.artist).localeCompare(String(b.artist)));
-  M={t,A,dated,wishes,up:dated.filter(g=>g.date>t),seen:dated.filter(g=>g.date<=t)};
-  const uniq=p=>[...new Set(gigs.map(g=>String(g[p]||'').trim()).filter(Boolean))].sort().map(v=>new Option(v,v));
-  $('venues').replaceChildren(...uniq('venue'));$('cities').replaceChildren(...uniq('city'));
+  M={t,A,V,dated,wishes,up:dated.filter(g=>g.date>t),seen:dated.filter(g=>g.date<=t)};
+  $('cities').replaceChildren(...[...new Set(gigs.map(g=>String(g.city||'').trim()).filter(Boolean))].sort().map(v=>new Option(v,v)));
 }
 
 const view=()=>({'#bucket-list':'bucket','#artists':'artists'}[location.hash]||'gigs');
 const empty=(h,p,btn,mode)=>`<div class="empty"><h2>${h}</h2><p>${p}</p><button class="go" type="button" data-add="${mode||'new'}">${btn}</button></div>`;
 
 function ticket(g,cls){
-  const up=g.date>M.t,days=Math.round((Date.parse(g.date)-Date.parse(M.t))/864e5);
-  const where=[g.venue,g.city].map(v=>String(v||'').trim()).filter(Boolean).join(', ');
+  const up=g.date>M.t,days=Math.round((Date.parse(g.date)-Date.parse(M.t))/864e5),where=place(g);
   const nth=up?`Will be your ${ord(g.nth)} time`:g.nth===1?'First time seeing them':`${ord(g.nth)} time seeing them`;
   const chip=up&&!g.approx?`<span class="chip">${days===1?'Tomorrow':'In '+days+' days'}</span>`:'';
   const stub=g.approx?`<b>~</b><span>${esc(g.approx==='year'?g.date.slice(0,4):my(g.date))}</span>`:`<b>${+g.date.slice(8)}</b><span>${esc(my(g.date))}</span>`;
   return `<div class="tk${up?' up':''}${cls?' '+cls:''}"><span class="stub">${stub}</span>
-<span class="body"><strong>${esc(g.artist)}</strong>${where?`<span class="where">${esc(where)}</span>`:''}${g.notes?`<span class="notes">${esc(g.notes)}</span>`:''}
+<span class="body"><strong>${esc(g.artist)}</strong>${where?`<span class="where">${esc(where)}</span>`:''}${g.support.length?`<span class="with">With ${esc(g.support.join(', '))}</span>`:''}${g.notes?`<span class="notes">${esc(g.notes)}</span>`:''}
 <span class="meta">${chip}<span>${nth}</span>${g.approx?'<span>Date is a guess</span>':''}${g.fromBucket?'<span class="stamp">Bucket list ticked off</span>':''}</span></span>
 <button class="ed" type="button" data-id="${esc(g.id)}" aria-label="Edit ${esc(g.artist)}, ${esc(when(g))}">Edit</button></div>`;
 }
@@ -299,7 +325,7 @@ const views={
     let h='';
     if(M.wishes.length)h+=`<h2>Still to see<span>${M.wishes.length}</span></h2><div class="grid">${M.wishes.map(g=>{const a=M.A.get(key(g.artist));
       return `<div class="tk"><span class="stub"><i class="box"></i></span><span class="body"><strong>${esc(g.artist)}</strong>${g.notes?`<span class="notes">${esc(g.notes)}</span>`:''}
-<span class="meta"><span>${a.seen?'Seen '+times(a.seen)+' already':a.next?'Booked, not seen yet':'Never seen live'}</span><button class="go sm" type="button" data-book="${esc(g.id)}">Booked it</button></span></span>
+<span class="meta"><span>${a.seen?'Seen '+times(a.seen)+(a.head?' already':' as a support act'):a.next?'Booked, not seen yet':'Never seen live'}</span><button class="go sm" type="button" data-book="${esc(g.id)}">Booked it</button></span></span>
 <button class="ed" type="button" data-id="${esc(g.id)}" aria-label="Edit ${esc(g.artist)}">Edit</button></div>`}).join('')}</div>`;
     if(done.length)h+=`<h2>Ticked off<span>${done.length}</span></h2><div class="grid">${done.map(g=>ticket(g,'done')).join('')}</div>`;
     return h;
@@ -309,7 +335,8 @@ const views={
     if(!as.length)return empty('No artists yet','Every artist you add shows up here with how many times you have seen them.','Add a gig');
     const max=Math.max(1,...as.map(a=>a.seen));
     return `<h2>Times seen<span>${plural(as.length,'artist')}</span></h2><div class="grid">${as.map(a=>{
-      const sub=[a.last?'Last seen '+when(a.last)+(a.last.venue?' at '+a.last.venue:''):'',a.next?'Booked for '+when(a.next):'',a.wish?'On the bucket list':''].filter(Boolean).join('. ');
+      const l=a.last,sub=[a.seen?(a.sup?(a.head?a.head+' headlining, ':'')+a.sup+' as support':'Headlining'+(a.seen>1?' every time':'')):'',
+        l?'Last seen '+when(l.g)+(l.g.venue?' at '+l.g.venue:'')+(l.role==='sup'?', supporting '+l.g.artist:''):'',a.next?'Booked for '+when(a.next):'',a.wish?'On the bucket list':''].filter(Boolean).join('. ');
       return `<div class="ar"><strong>${esc(a.name)}</strong><b>${a.seen}×</b><span class="track"><i style="width:${Math.round(a.seen/max*100)}%"></i></span><span class="sub">${esc(sub)}</span></div>`}).join('')}</div>`;
   }
 };
@@ -326,23 +353,65 @@ function note(s){$('note').textContent=s;$('note').hidden=!s}
 function toast(s){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},3800)}
 function needKey(){askKey=true;render()}
 
-/* ---------- artist dropdown ---------- */
-function hideOpts(){opts.hidden=true;artist.setAttribute('aria-expanded','false')}
-function showOpts(){
-  const raw=artist.value.trim(),q=key(raw);
-  const m=[...M.A.values()].filter(a=>!q||a.k.includes(q)).sort((a,b)=>(b.k.startsWith(q)-a.k.startsWith(q))||b.seen-a.seen||a.name.localeCompare(b.name)).slice(0,8);
-  opts.innerHTML=m.map(a=>`<li role="option" data-n="${esc(a.name)}">${esc(a.name)}<span>${a.seen?'Seen '+times(a.seen):a.wish?'On the bucket list':'Booked'}</span></li>`).join('')+(q&&!M.A.has(q)?`<li role="option" class="new" data-n="${esc(raw)}">Add “${esc(raw)}” as a new artist</li>`:'');
-  opts.hidden=!opts.children.length;artist.setAttribute('aria-expanded',String(!opts.hidden));
+/* ---------- dropdowns: artist, support acts, venue ---------- */
+const sup=$('sup'),chips=$('chips');
+function combo(input,ul,noun,items,onPick,enterAdds){
+  const clean=()=>input.value.trim().replace(/\s+/g,' ');
+  const hide=()=>{ul.hidden=true;input.setAttribute('aria-expanded','false')};
+  const show=()=>{
+    const raw=clean(),q=key(raw),r=items(q);
+    ul.innerHTML=r.list.slice(0,8).map(o=>`<li role="option" data-v="${esc(o.v)}">${esc(o.v)}<span>${esc(o.sub)}</span></li>`).join('')+(q&&!r.exact?`<li role="option" class="new" data-v="${esc(raw)}">Add “${esc(raw)}” as a new ${noun}</li>`:'');
+    ul.hidden=!ul.children.length;input.setAttribute('aria-expanded',String(!ul.hidden));
+  };
+  input.addEventListener('input',show);
+  input.addEventListener('click',()=>{if(ul.hidden)show()});
+  input.addEventListener('keydown',e=>{
+    const li=[...ul.children],i=li.findIndex(x=>x.classList.contains('on'));
+    if(e.key==='Escape')return hide();
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      e.preventDefault();if(ul.hidden){show();return}
+      if(!li.length)return;const n=(i+(e.key==='ArrowDown'?1:-1)+li.length)%li.length;
+      li.forEach((x,j)=>x.classList.toggle('on',j===n));li[n].scrollIntoView({block:'nearest'});
+    }else if(e.key==='Enter'&&!ul.hidden&&i>=0){e.preventDefault();hide();onPick(li[i].dataset.v)}
+    else if(enterAdds&&(e.key==='Enter'||e.key===',')&&clean()){e.preventDefault();hide();onPick(clean())}
+  });
+  ul.addEventListener('click',e=>{const li=e.target.closest('li');if(li){hide();onPick(li.dataset.v)}});
+  const box=input.closest('.field');
+  document.addEventListener('click',e=>{if(!box.contains(e.target))hide()});
+  document.addEventListener('focusin',e=>{if(!box.contains(e.target))hide()});
+  return hide;
 }
-function pick(li){artist.value=li.dataset.n;hideOpts();hint();(f.kind.value==='wish'?notes:unsure.checked?ayear:date).focus()}
+const artistList=(q,skip)=>({exact:M.A.has(q),list:[...M.A.values()].filter(a=>(!q||a.k.includes(q))&&!(skip&&skip.has(a.k)))
+  .sort((a,b)=>(b.k.startsWith(q)-a.k.startsWith(q))||b.seen-a.seen||a.name.localeCompare(b.name))
+  .map(a=>({v:a.name,sub:a.seen?'Seen '+times(a.seen):a.wish?'On the bucket list':a.next?'Booked':'Not seen yet'}))});
+const hideA=combo(artist,$('opts'),'artist',q=>artistList(q),v=>{artist.value=v;hint();(f.kind.value==='wish'?notes:unsure.checked?ayear:date).focus()});
+const hideS=combo(sup,$('supOpts'),'artist',q=>artistList(q,new Set([key(artist.value),...sups.map(key)])),v=>{addSup(v);sup.value='';sup.focus()},true);
+const hideV=combo(venue,$('venOpts'),'venue',q=>({exact:M.V.has(q),list:[...M.V.values()].filter(v=>!q||v.k.includes(q)||key(v.city).includes(q)).sort((a,b)=>(b.k.startsWith(q)-a.k.startsWith(q))||b.n-a.n||a.name.localeCompare(b.name))
+  .map(v=>({v:v.name,sub:(v.city?v.city+', ':'')+plural(v.n,'gig')}))}),v=>{venue.value=v;const k=M.V.get(key(v));if(k&&k.city)city.value=k.city;(k&&k.city?sup:city).focus()});
+const hideOpts=()=>{hideA();hideS();hideV()};
+function drawChips(){chips.innerHTML=sups.map((s,i)=>`<button type="button" data-i="${i}" aria-label="Remove ${esc(s)}">${esc(s)}</button>`).join('')}
+function addSup(v){
+  const k=key(v),a=M.A.get(k);if(!k)return;
+  if(k===key(artist.value))return toast('They are already the headliner');
+  if(!sups.some(s=>key(s)===k))sups.push(a?a.name:String(v).trim().replace(/\s+/g,' '));drawChips();
+}
+chips.addEventListener('click',e=>{const b=e.target.closest('button');if(b){sups.splice(+b.dataset.i,1);drawChips();sup.focus()}});
+
+/* what you already know about the artist being typed: how many times, headlining or support, and where */
 function hint(){
-  const a=M.A.get(key(artist.value)),w=f.kind.value==='wish';let s='';
+  const a=M.A.get(key(artist.value)),w=f.kind.value==='wish',h=$('hist');let s='',html='';
   if(a){
-    const n=a.all.filter(g=>g.id!==editId).length,open=a.wish&&(a.wish.id!==editId||fMode==='book');
-    if(w)s=a.wish&&a.wish.id!==editId?a.name+' is already on your bucket list.':a.seen?'You have already seen '+a.name+' '+times(a.seen)+'.':'';
-    else s=(n?'You have '+plural(n,'other gig')+' logged for '+a.name+'. ':'')+(open?'Saving this ticks '+a.name+' off your bucket list.':'');
+    const open=a.wish&&(a.wish.id!==editId||fMode==='book');
+    if(w)s=a.wish&&a.wish.id!==editId?a.name+' is already on your bucket list.':'';
+    else if(open)s='Saving this ticks '+a.name+' off your bucket list.';
+    const all=a.all.filter(x=>x.g.id!==editId).reverse(),past=all.filter(x=>x.g.date<=M.t),nh=past.filter(x=>x.role==='head').length,ns=past.length-nh,n=past.length;
+    if(all.length){
+      const how=!ns?(n>1?'headlining every time':'as the headliner'):!nh?(n>1?'as a support act every time':'as a support act'):nh+' headlining, '+ns+' as support';
+      html=`<b>${n?'You have seen '+esc(a.name)+' '+times(n)+', '+how+'.':'You have not seen '+esc(a.name)+' yet, but they are booked.'}</b><ul>`+all.slice(0,6).map(x=>{const p=place(x.g);
+        return `<li>${esc(cap(when(x.g)))}${p?', '+esc(p):''}. ${x.role==='head'?'Headlining':'Supporting '+esc(x.g.artist)}${x.g.date>M.t?' (booked)':''}</li>`}).join('')+(all.length>6?`<li>and ${all.length-6} more</li>`:'')+'</ul>';
+    }
   }
-  $('hint').textContent=s;
+  $('hint').textContent=s;h.innerHTML=html;h.hidden=!html;
 }
 
 /* ---------- add and edit form ---------- */
@@ -359,7 +428,7 @@ function readDate(){
   return {date:d,approx:m?'month':'year'};
 }
 function openForm(mode,g){
-  f.reset();editId=g?g.id:null;fMode=mode;
+  f.reset();editId=g?g.id:null;fMode=mode;sups=g&&!g.wish?[...g.support]:[];drawChips();
   f.kind.value=mode==='book'?'gig':g?(g.wish?'wish':'gig'):mode==='wish'?'wish':'gig';
   if(g){
     artist.value=g.artist||'';notes.value=g.notes||'';
@@ -376,26 +445,13 @@ $('addBtn').addEventListener('click',()=>openForm(view()==='bucket'?'wish':'new'
 $('cancel').addEventListener('click',closeForm);
 f.querySelectorAll('[name=kind]').forEach(r=>r.addEventListener('change',syncKind));
 unsure.addEventListener('change',()=>{syncKind();if(unsure.checked&&!ayear.value&&okDate(date.value)){ayear.value=date.value.slice(0,4);amonth.value=date.value.slice(5,7)}});
+artist.addEventListener('input',hint);
 list.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.add)return openForm(b.dataset.add);
   const g=gigs.find(x=>x.id===(b.dataset.book||b.dataset.id));
   if(g)openForm(b.dataset.book?'book':'edit',g);
 });
-artist.addEventListener('input',()=>{showOpts();hint()});
-artist.addEventListener('click',()=>{if(opts.hidden)showOpts()});
-artist.addEventListener('keydown',e=>{
-  const items=[...opts.children],i=items.findIndex(li=>li.classList.contains('on'));
-  if(e.key==='Escape')return hideOpts();
-  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
-    e.preventDefault();if(opts.hidden){showOpts();return}
-    if(!items.length)return;const n=(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;
-    items.forEach((li,j)=>li.classList.toggle('on',j===n));items[n].scrollIntoView({block:'nearest'});
-  }else if(e.key==='Enter'&&!opts.hidden&&i>=0){e.preventDefault();pick(items[i])}
-});
-opts.addEventListener('click',e=>{const li=e.target.closest('li');if(li)pick(li)});
-document.addEventListener('click',e=>{if(!$('combo').contains(e.target))hideOpts()});
-document.addEventListener('focusin',e=>{if(!$('combo').contains(e.target))hideOpts()});
 
 f.addEventListener('submit',e=>{
   e.preventDefault();
@@ -404,11 +460,13 @@ f.addEventListener('submit',e=>{
   const name=cur&&key(cur.artist)===key(raw)?raw:a?a.name:raw;let msg='Saved';
   if(w){
     if(a&&a.wish&&a.wish.id!==editId)return toast(a.name+' is already on your bucket list');
-    const d={artist:name,wish:true,date:'',approx:'',venue:'',city:'',notes:notes.value.trim(),fromBucket:false};
+    const d={artist:name,wish:true,date:'',approx:'',venue:'',city:'',support:[],notes:notes.value.trim(),fromBucket:false};
     if(cur)upsert(cur.id,d);else{upsert(uid(),d);msg=name+' is on the bucket list'}
   }else{
     const dt=readDate();if(!dt){(unsure.checked?ayear:date).focus();return toast(unsure.checked?'Add your best guess at the year':'Pick the date first')}
-    const d={artist:name,wish:false,...dt,venue:venue.value.trim(),city:city.value.trim(),notes:notes.value.trim()};
+    if(sup.value.trim()){addSup(sup.value);sup.value=''}
+    const v=M.V.get(key(venue.value));
+    const d={artist:name,wish:false,...dt,venue:v?v.name:venue.value.trim().replace(/\s+/g,' '),city:city.value.trim(),support:sups.filter(s=>key(s)!==key(name)),notes:notes.value.trim()};
     const open=a&&a.wish&&(!cur||a.wish.id!==cur.id)?a.wish:null;
     if(cur){
       const tick=cur.wish||!!open;
