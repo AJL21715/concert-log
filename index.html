@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Concert Log</title>
-<meta name="theme-color" content="#ffd23f" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#15130d" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffd23f">
+<meta name="color-scheme" content="only light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gigs">
@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#15130d);--ink:light-dark(#17130c,#f6efdc);--head:light-dark(#17130c,#ffd23f);--paper:light-dark(#fffdf6,#262218);--mute:light-dark(#655c48,#b9ad8c);--pink:light-dark(#d4006f,#ff5fae);--blue:light-dark(#1f33c9,#4a5cf0);--cta:light-dark(#17130c,#ffd23f);--cta-ink:light-dark(#ffd23f,#17130c);--stub:84px}
+:root{color-scheme:only light;--bg:light-dark(#ffd23f,#15130d);--ink:light-dark(#17130c,#f6efdc);--head:light-dark(#17130c,#ffd23f);--paper:light-dark(#fffdf6,#262218);--mute:light-dark(#655c48,#b9ad8c);--pink:light-dark(#d4006f,#ff5fae);--blue:light-dark(#1f33c9,#4a5cf0);--cta:light-dark(#17130c,#ffd23f);--cta-ink:light-dark(#ffd23f,#17130c);--stub:84px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -27,7 +27,7 @@ h1{margin:0;font-size:clamp(36px,6vw,52px);line-height:1.05;letter-spacing:-.01e
 .tally{display:flex;gap:clamp(16px,4vw,36px);margin:0;font-size:14px;font-weight:500}
 .tally b{display:block;font-size:clamp(32px,5vw,44px);line-height:1;color:var(--head)}
 .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-block:22px 18px}
-.tabs{display:flex;gap:4px}
+.tabs{display:flex;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:none}
 .tabs a{font-size:20px;line-height:1;padding:12px 14px;border-radius:999px;color:var(--ink);text-decoration:none}
 .tabs a:hover{background:color-mix(in srgb,var(--ink) 12%,transparent)}
 .tabs a[aria-current]{background:var(--ink);color:var(--bg)}
@@ -44,10 +44,10 @@ h2{font-size:26px;line-height:1.1;margin:26px 0 10px;color:var(--head)}
 h2 span{font:700 14px Archivo,system-ui,sans-serif;margin-left:8px;color:var(--ink)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:10px}
 .tk{position:relative;overflow:hidden;display:grid;grid-template-columns:var(--stub) minmax(0,1fr) auto;background:var(--paper);border-radius:10px}
-.tk::before,.tk::after{content:"";position:absolute;left:calc(var(--stub) - 8px);width:14px;height:14px;border-radius:50%;background:var(--bg)}
+.tk::before,.tk::after{content:"";position:absolute;left:calc(var(--stub) - 8px);width:14px;height:14px;border-radius:50%;background:var(--cut,var(--bg))}
 .tk::before{top:-7px}
 .tk::after{bottom:-7px}
-.stub{display:grid;place-content:center;justify-items:center;text-align:center;padding:12px 4px;border-right:2px dashed var(--bg)}
+.stub{display:grid;place-content:center;justify-items:center;text-align:center;padding:12px 4px;border-right:2px dashed var(--cut,var(--bg))}
 .stub b{font-size:36px;line-height:1}
 .stub span{font-size:13px;font-weight:700;white-space:nowrap}
 .up .stub{background:var(--blue);color:#fff}
@@ -64,9 +64,25 @@ h2 span{font:700 14px Archivo,system-ui,sans-serif;margin-left:8px;color:var(--i
 .ar{background:var(--paper);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline}
 .ar strong{font-size:22px;line-height:1.12;overflow-wrap:anywhere}
 .ar b{font-size:26px;line-height:1;color:var(--pink)}
-.track{grid-column:1/-1;height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
-.track i{display:block;height:100%;border-radius:5px;background:var(--ink)}
+.ar b small,.vh b small{font:700 13px Archivo,system-ui,sans-serif;color:var(--mute);margin-left:5px}
+.vh:hover{background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.track{grid-column:1/-1;height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.track i{display:block;height:100%;border-radius:3px;background:var(--ink)}
 .sub{grid-column:1/-1;font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.vbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-bottom:4px}
+.vbar .field{flex:1 1 220px}
+.vbar button{min-height:46px;background:var(--paper)}
+.vbar button:hover{background:color-mix(in srgb,var(--paper) 85%,var(--ink))}
+.vlist{display:grid;gap:10px}
+.vr{background:var(--paper);border-radius:10px;overflow:hidden}
+.vh{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;text-align:left;border:0;border-radius:0;padding:14px;font:inherit}
+.vh strong{display:block;font-family:Anton,Impact,"Arial Narrow",sans-serif;font-weight:400;font-size:22px;line-height:1.12;overflow-wrap:anywhere}
+.vn span{font-size:14px;font-weight:500;color:var(--mute)}
+.vh b{font-family:Anton,Impact,"Arial Narrow",sans-serif;font-weight:400;font-size:26px;line-height:1;color:var(--pink)}
+.vh .track{margin-block:4px 2px}
+.vm{grid-column:1/-1;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.vr .grid{padding:0 14px 14px}
+.vr .tk{--cut:var(--paper);background:color-mix(in srgb,var(--ink) 7%,var(--paper))}
 .empty{border:2px dashed var(--ink);border-radius:12px;padding:clamp(22px,5vw,40px);max-width:620px}
 .empty h2{margin:0 0 8px}
 .empty p{margin:0 0 16px;max-width:52ch}
@@ -111,8 +127,9 @@ footer span{margin-right:auto}
 footer button{border:0;padding:0;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 footer button:hover{background:none;color:var(--pink)}
 #toast{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);font-weight:700;padding:12px 18px;border-radius:999px;text-align:center}
-@media(max-width:600px){:root{--stub:68px}.bar>button{flex:1 1 100%}.stub b{font-size:30px}.tk strong{font-size:21px}}
-@media(prefers-reduced-motion:no-preference){.tk,.ar{animation:in .25s ease-out both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+@media(max-width:600px){:root{--stub:68px}.bar>button{flex:1 1 100%}.stub b{font-size:30px}.tk strong{font-size:21px}.tabs a{font-size:18px;padding:11px 10px}.ed{min-width:46px;padding:0 9px}}
+@media(min-width:860px){.grp{display:grid;grid-template-columns:150px minmax(0,1fr);gap:0 20px;align-items:start;margin-top:28px}.grp h2{margin:4px 0 0;font-size:40px;line-height:1;position:sticky;top:14px}.grp h2 span{display:block;margin:6px 0 0}}
+@media(prefers-reduced-motion:no-preference){.anim .tk,.anim .ar,.anim .vr{animation:in .25s ease-out both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style>
 </head>
 <body>
@@ -141,7 +158,7 @@ footer button:hover{background:none;color:var(--pink)}
 
   <div id="app" hidden>
     <div class="bar">
-      <nav class="tabs" aria-label="Views"><a href="#gigs">Gigs</a><a href="#bucket-list">Bucket list</a><a href="#artists">Artists</a></nav>
+      <nav class="tabs" aria-label="Views"><a href="#gigs">Gigs</a><a href="#bucket-list">Bucket list</a><a href="#artists">Artists</a><a href="#stadiums">Stadiums</a></nav>
       <button class="go" id="addBtn" type="button">Add a gig</button>
     </div>
     <p class="note" id="note" hidden></p>
@@ -180,6 +197,10 @@ footer button:hover{background:none;color:var(--pink)}
       <div class="acts"><button class="go" type="submit" id="save">Save gig</button><button type="button" id="cancel">Cancel</button><button type="button" id="del" hidden>Delete</button></div>
       <datalist id="cities"></datalist>
     </form>
+    <div class="vbar" id="vbar" hidden>
+      <div class="field"><label for="vq">Search stadiums</label><input id="vq" type="search" placeholder="Name or town" autocomplete="off"></div>
+      <button type="button" id="vsort">Most been to first</button>
+    </div>
     <main id="list"></main>
     <footer>
       <span id="status"></span>
@@ -266,7 +287,7 @@ function remove(id){const i=recs.findIndex(r=>r.id===id);if(i>=0)recs[i]={id,del
 function commit(){recs.sort((x,y)=>x.id<y.id?-1:1);ls.set('cl.data',JSON.stringify(recs));build();render();sync()}
 
 /* ---------- derived view of the data ---------- */
-let editId=null,fMode='new',toastT=0,askKey=false,sups=[];
+let editId=null,fMode='new',toastT=0,askKey=false,sups=[],vq='',vdesc=true,vopen=null,lastView=null;
 let M={t:today(),A:new Map(),V:new Map(),dated:[],up:[],seen:[],wishes:[]};
 const place=g=>{const v=String(g.venue||'').trim(),c=String(g.city||'').trim();return v&&c&&!key(v).includes(key(c))?v+', '+c:v||c};
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
@@ -288,7 +309,7 @@ function build(){
       if(g.date<=t){a.seen++;a[role]++;a.last={g,role}}else if(!a.next)a.next=g;
     }
     const vk=key(g.venue);
-    if(vk){const v=V.get(vk)||{k:vk,name:String(g.venue).trim(),city:'',n:0};v.n++;if(g.city)v.city=String(g.city).trim();V.set(vk,v)}
+    if(vk){const v=V.get(vk)||{k:vk,name:String(g.venue).trim(),city:'',n:0,seen:0,gigs:[]};v.n++;v.gigs.push(g);if(g.date<=t)v.seen++;if(g.city)v.city=String(g.city).trim();V.set(vk,v)}
   }
   for(const g of wishes)A.get(key(g.artist)).wish=g;
   wishes.sort((a,b)=>String(a.artist).localeCompare(String(b.artist)));
@@ -296,11 +317,11 @@ function build(){
   $('cities').replaceChildren(...[...new Set(gigs.map(g=>String(g.city||'').trim()).filter(Boolean))].sort().map(v=>new Option(v,v)));
 }
 
-const view=()=>({'#bucket-list':'bucket','#artists':'artists'}[location.hash]||'gigs');
+const view=()=>({'#bucket-list':'bucket','#artists':'artists','#stadiums':'venues'}[location.hash]||'gigs');
 const empty=(h,p,btn,mode)=>`<div class="empty"><h2>${h}</h2><p>${p}</p><button class="go" type="button" data-add="${mode||'new'}">${btn}</button></div>`;
 
-function ticket(g,cls){
-  const up=g.date>M.t,days=Math.round((Date.parse(g.date)-Date.parse(M.t))/864e5),where=place(g);
+function ticket(g,cls,bare){
+  const up=g.date>M.t,days=Math.round((Date.parse(g.date)-Date.parse(M.t))/864e5),where=bare?'':place(g);
   const nth=up?`Will be your ${ord(g.nth)} time`:g.nth===1?'First time seeing them':`${ord(g.nth)} time seeing them`;
   const chip=up&&!g.approx?`<span class="chip">${days===1?'Tomorrow':'In '+days+' days'}</span>`:'';
   const stub=g.approx?`<b>~</b><span>${esc(g.approx==='year'?g.date.slice(0,4):my(g.date))}</span>`:`<b>${+g.date.slice(8)}</b><span>${esc(my(g.date))}</span>`;
@@ -314,9 +335,9 @@ const views={
   gigs(){
     if(!M.dated.length)return empty('No gigs logged yet','Add the first one you remember. Every artist you add is saved to the dropdown, so the next time you see them it is one tap and their count goes up.','Add a gig');
     let h='';const by={};
-    if(M.up.length)h+=`<h2>Coming up<span>${M.up.length} booked</span></h2><div class="grid">${M.up.map(g=>ticket(g)).join('')}</div>`;
+    if(M.up.length)h+=`<section class="grp"><h2>Coming up<span>${M.up.length} booked</span></h2><div class="grid">${M.up.map(g=>ticket(g)).join('')}</div></section>`;
     for(const g of M.seen)(by[g.date.slice(0,4)]??=[]).push(g);
-    for(const y of Object.keys(by).sort().reverse())h+=`<h2>${esc(y)}<span>${plural(by[y].length,'gig')}</span></h2><div class="grid">${by[y].reverse().map(g=>ticket(g)).join('')}</div>`;
+    for(const y of Object.keys(by).sort().reverse())h+=`<section class="grp"><h2>${esc(y)}<span>${plural(by[y].length,'gig')}</span></h2><div class="grid">${by[y].reverse().map(g=>ticket(g)).join('')}</div></section>`;
     return h;
   },
   bucket(){
@@ -337,16 +358,25 @@ const views={
     return `<h2>Times seen<span>${plural(as.length,'artist')}</span></h2><div class="grid">${as.map(a=>{
       const l=a.last,sub=[a.seen?(a.sup?(a.head?a.head+' headlining, ':'')+a.sup+' as support':'Headlining'+(a.seen>1?' every time':'')):'',
         l?'Last seen '+when(l.g)+(l.g.venue?' at '+l.g.venue:'')+(l.role==='sup'?', supporting '+l.g.artist:''):'',a.next?'Booked for '+when(a.next):'',a.wish?'On the bucket list':''].filter(Boolean).join('. ');
-      return `<div class="ar"><strong>${esc(a.name)}</strong><b>${a.seen}×</b><span class="track"><i style="width:${Math.round(a.seen/max*100)}%"></i></span><span class="sub">${esc(sub)}</span></div>`}).join('')}</div>`;
+      return `<div class="ar"><strong>${esc(a.name)}</strong><b>${a.seen}<small>${a.seen===1?'time':'times'}</small></b><span class="track"><i style="width:${Math.round(a.seen/max*100)}%"></i></span><span class="sub">${esc(sub)}</span></div>`}).join('')}</div>`;
+  },
+  venues(){
+    const all=[...M.V.values()].filter(v=>v.seen),q=key(vq);
+    if(!all.length)return empty('No stadiums yet','Every venue from a gig you have been to shows up here, ranked by how many times you have been.','Add a gig');
+    const rows=all.filter(v=>!q||v.k.includes(q)||key(v.city).includes(q)).sort((a,b)=>(vdesc?b.seen-a.seen:a.seen-b.seen)||a.name.localeCompare(b.name)),max=Math.max(...all.map(v=>v.seen));
+    if(!rows.length)return `<p class="load">No stadium matches “${esc(vq.trim())}”.</p>`;
+    return `<h2>Stadiums<span>${rows.length===all.length?plural(all.length,'place'):rows.length+' of '+all.length}</span></h2><div class="vlist">${rows.map(v=>{const open=vopen===v.k;
+      return `<div class="vr"><button type="button" class="vh" data-venue="${esc(v.k)}" aria-expanded="${open}"><span class="vn"><strong>${esc(v.name)}</strong>${v.city&&!v.k.includes(key(v.city))?`<span>${esc(v.city)}</span>`:''}</span><b>${v.seen}<small>${v.seen===1?'visit':'visits'}</small></b><span class="track"><i style="width:${Math.round(v.seen/max*100)}%"></i></span><span class="vm">${open?'Hide the gigs':'Show the '+plural(v.gigs.length,'gig')+' here'}</span></button>${open?`<div class="grid">${[...v.gigs].reverse().map(g=>ticket(g,'',true)).join('')}</div>`:''}</div>`}).join('')}</div>`;
   }
 };
 
 function render(){
-  const v=view(),href={gigs:'#gigs',bucket:'#bucket-list',artists:'#artists'}[v],on=!!token;
+  const v=view(),href={gigs:'#gigs',bucket:'#bucket-list',artists:'#artists',venues:'#stadiums'}[v],on=!!token;
   $('setup').hidden=on&&!askKey;$('app').hidden=!on;
   document.querySelectorAll('.tabs a').forEach(a=>a.getAttribute('href')===href?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   $('nSeen').textContent=M.seen.length;$('nArt').textContent=[...M.A.values()].filter(a=>a.seen).length;$('nWish').textContent=M.wishes.length;
   $('addBtn').textContent=v==='bucket'?'Add to the bucket list':'Add a gig';
+  $('vbar').hidden=v!=='venues'||first||![...M.V.values()].some(x=>x.seen);list.classList.toggle('anim',v!==lastView);lastView=v;
   list.innerHTML=first?'<p class="load">Loading your gigs</p>':views[v]();
 }
 function note(s){$('note').textContent=s;$('note').hidden=!s}
@@ -447,9 +477,12 @@ $('cancel').addEventListener('click',closeForm);
 f.querySelectorAll('[name=kind]').forEach(r=>r.addEventListener('change',syncKind));
 unsure.addEventListener('change',()=>{syncKind();if(unsure.checked&&!ayear.value&&okDate(date.value)){ayear.value=date.value.slice(0,4);amonth.value=date.value.slice(5,7)}});
 artist.addEventListener('input',hint);
+$('vq').addEventListener('input',e=>{vq=e.target.value;render()});
+$('vsort').addEventListener('click',e=>{vdesc=!vdesc;e.currentTarget.textContent=vdesc?'Most been to first':'Least been to first';render()});
 list.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.add)return openForm(b.dataset.add);
+  if(b.dataset.venue!==undefined){vopen=vopen===b.dataset.venue?null:b.dataset.venue;return render()}
   const g=gigs.find(x=>x.id===(b.dataset.book||b.dataset.id));
   if(g)openForm(b.dataset.book?'book':'edit',g);
 });
