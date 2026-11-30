@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Concert Log</title>
+<meta name="theme-color" content="#ffd23f" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15130d" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gigs">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#15130d);--ink:light-dark(#17130c,#f6efdc);--head:light-dark(#17130c,#ffd23f);--paper:light-dark(#fffdf6,#262218);--mute:light-dark(#655c48,#b9ad8c);--pink:light-dark(#d4006f,#ff5fae);--blue:light-dark(#1f33c9,#4a5cf0);--cta:light-dark(#17130c,#ffd23f);--cta-ink:light-dark(#ffd23f,#17130c);--stub:84px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1040px;margin:0 auto;padding-top:calc(clamp(20px,4vw,44px) + env(safe-area-inset-top,0px));padding-bottom:calc(40px + env(safe-area-inset-bottom,0px));padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1,h2,.tally b,.tabs a,.stub b,.tk strong,.ar strong,.ar b,.stamp{font-family:Anton,Impact,"Arial Narrow",sans-serif;font-weight:400}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 32px}
+h1{margin:0;font-size:clamp(36px,6vw,52px);line-height:1.05;letter-spacing:-.01em;color:var(--head)}
+.tally{display:flex;gap:clamp(16px,4vw,36px);margin:0;font-size:14px;font-weight:500}
+.tally b{display:block;font-size:clamp(32px,5vw,44px);line-height:1;color:var(--head)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-block:22px 18px}
+.tabs{display:flex;gap:4px}
+.tabs a{font-size:20px;line-height:1;padding:12px 14px;border-radius:999px;color:var(--ink);text-decoration:none}
+.tabs a:hover{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.tabs a[aria-current]{background:var(--ink);color:var(--bg)}
+button{font:700 15px/1 Archivo,system-ui,sans-serif;cursor:pointer;border-radius:8px;min-height:44px;padding:0 16px;border:2px solid var(--ink);background:none;color:var(--ink)}
+button:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
+button:active{transform:translateY(1px)}
+.go{background:var(--cta);color:var(--cta-ink);border-color:var(--cta)}
+.go:hover{background:color-mix(in srgb,var(--cta) 82%,var(--pink))}
+.go.sm{min-height:38px;padding:0 12px;font-size:14px}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.note{background:var(--paper);border-left:6px solid var(--pink);padding:10px 14px;border-radius:6px;margin:0 0 16px}
+.load{font-weight:500}
+h2{font-size:26px;line-height:1.1;margin:26px 0 10px;color:var(--head)}
+h2 span{font:700 14px Archivo,system-ui,sans-serif;margin-left:8px;color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:10px}
+.tk{position:relative;overflow:hidden;display:grid;grid-template-columns:var(--stub) minmax(0,1fr) auto;background:var(--paper);border-radius:10px}
+.tk::before,.tk::after{content:"";position:absolute;left:calc(var(--stub) - 8px);width:14px;height:14px;border-radius:50%;background:var(--bg)}
+.tk::before{top:-7px}
+.tk::after{bottom:-7px}
+.stub{display:grid;place-content:center;justify-items:center;text-align:center;padding:12px 4px;border-right:2px dashed var(--bg)}
+.stub b{font-size:36px;line-height:1}
+.stub span{font-size:13px;font-weight:700;white-space:nowrap}
+.up .stub{background:var(--blue);color:#fff}
+.box{width:30px;height:30px;border:3px solid var(--ink);border-radius:6px}
+.body{display:grid;align-content:center;gap:3px;padding:12px 14px}
+.tk strong{font-size:23px;line-height:1.12;overflow-wrap:anywhere}
+.done strong{text-decoration:line-through;text-decoration-color:var(--pink);text-decoration-thickness:3px}
+.where{font-size:15px;overflow-wrap:anywhere}
+.notes{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13px;font-weight:500;color:var(--mute);margin-top:3px}
+.chip{background:var(--blue);color:#fff;border-radius:4px;padding:2px 7px;font-weight:700}
+.stamp{font-size:14px;line-height:1.2;color:var(--pink);border:2px solid var(--pink);border-radius:4px;padding:2px 7px;transform:rotate(-2.5deg)}
+.ed{border:0;border-left:1px solid color-mix(in srgb,var(--ink) 16%,transparent);border-radius:0;font-size:13px;min-width:54px;padding:0 12px}
+.ar{background:var(--paper);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline}
+.ar strong{font-size:22px;line-height:1.12;overflow-wrap:anywhere}
+.ar b{font-size:26px;line-height:1;color:var(--pink)}
+.track{grid-column:1/-1;height:10px;border-radius:5px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.track i{display:block;height:100%;border-radius:5px;background:var(--ink)}
+.sub{grid-column:1/-1;font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.empty{border:2px dashed var(--ink);border-radius:12px;padding:clamp(22px,5vw,40px);max-width:620px}
+.empty h2{margin:0 0 8px}
+.empty p{margin:0 0 16px;max-width:52ch}
+.panel{background:var(--paper);border-radius:12px;padding:18px;margin-bottom:22px;display:grid;gap:14px;scroll-margin-top:12px}
+.panel h2{margin:0;color:var(--ink)}
+.panel p,.panel ol{margin:0;max-width:64ch}
+.panel ol{padding-left:1.3em;display:grid;gap:6px}
+.panel a{color:var(--pink);font-weight:700}
+#setup{margin-top:22px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{position:relative;cursor:pointer}
+.seg input{position:absolute;opacity:0;inset:0}
+.seg span{display:flex;align-items:center;min-height:44px;padding:0 16px;border:2px solid var(--ink);border-radius:999px;font-weight:700;font-size:15px}
+.seg input:checked+span{background:var(--ink);color:var(--paper)}
+.seg input:focus-visible+span{outline:3px solid var(--pink);outline-offset:2px}
+.field{display:grid;gap:5px;position:relative;align-content:start}
+.field label{font-size:14px;font-weight:700}
+.field input,.field select{font:16px Archivo,system-ui,sans-serif;width:100%;min-height:46px;padding:0 12px;border:2px solid var(--ink);border-radius:8px;background:var(--paper);color:var(--ink)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:14px}
+#gigFields{display:grid;gap:14px}
+.check{align-self:end;display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:15px;cursor:pointer;width:fit-content}
+.check input{width:22px;height:22px;accent-color:var(--pink);flex:none}
+#opts{position:absolute;z-index:5;top:100%;left:0;right:0;margin:4px 0 0;padding:4px;list-style:none;background:var(--paper);border:2px solid var(--ink);border-radius:8px;max-height:280px;overflow-y:auto;box-shadow:0 6px 0 color-mix(in srgb,var(--ink) 18%,transparent)}
+#opts li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:6px 10px;border-radius:5px;cursor:pointer;font-weight:700;overflow-wrap:anywhere}
+#opts li span{font-size:13px;font-weight:500;color:var(--mute);white-space:nowrap}
+#opts li:hover,#opts li.on{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+#opts li.new{font-weight:500}
+.hint{margin:0;font-size:14px;font-weight:500;color:var(--pink);min-height:1.45em}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+#del{margin-left:auto;border-color:var(--pink);color:var(--pink)}
+footer{margin-top:40px;padding-top:14px;border-top:2px solid color-mix(in srgb,var(--ink) 25%,transparent);display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;font-size:14px;font-weight:500}
+footer span{margin-right:auto}
+footer button{border:0;padding:0;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+footer button:hover{background:none;color:var(--pink)}
+#toast{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);font-weight:700;padding:12px 18px;border-radius:999px;text-align:center}
+@media(max-width:600px){:root{--stub:68px}.bar>button{flex:1 1 100%}.stub b{font-size:30px}.tk strong{font-size:21px}}
+@media(prefers-reduced-motion:no-preference){.tk,.ar{animation:in .25s ease-out both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Concert log</h1>
+    <p class="tally"><span><b id="nSeen">0</b>gigs been to</span><span><b id="nArt">0</b>artists seen</span><span><b id="nWish">0</b>on the bucket list</span></p>
+  </header>
+
+  <section class="panel" id="setup" hidden>
+    <h2>Connect this device</h2>
+    <p>Your gigs are saved in your own private GitHub repo, <b>concert-log-data</b>. This device needs an access key to read and save them. You do this once per device.</p>
+    <ol>
+      <li>Open <a id="keyLink" target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new">GitHub's new access key page</a> and sign in.</li>
+      <li>Name it Concert log and set Expiration to No expiration.</li>
+      <li>Under Repository access choose Only select repositories, then pick concert-log-data.</li>
+      <li>Under Permissions, add the Contents permission and set it to Read and write.</li>
+      <li>Press Generate token, copy the key and paste it below.</li>
+    </ol>
+    <form id="keyForm" class="row" autocomplete="off">
+      <div class="field"><label for="key">Access key</label><input id="key" type="password" required placeholder="github_pat_..." autocapitalize="off" spellcheck="false"></div>
+      <div class="field"><label>&nbsp;</label><button class="go" type="submit" id="keyBtn">Connect</button></div>
+    </form>
+    <p class="hint" id="keyMsg"></p>
+  </section>
+
+  <div id="app" hidden>
+    <div class="bar">
+      <nav class="tabs" aria-label="Views"><a href="#gigs">Gigs</a><a href="#bucket-list">Bucket list</a><a href="#artists">Artists</a></nav>
+      <button class="go" id="addBtn" type="button">Add a gig</button>
+    </div>
+    <p class="note" id="note" hidden></p>
+    <form class="panel" id="f" autocomplete="off" hidden>
+      <h2 id="fTitle">Add a gig</h2>
+      <div class="seg" role="radiogroup" aria-label="What kind of entry">
+        <label><input type="radio" name="kind" value="gig" checked><span>Been or booked</span></label>
+        <label><input type="radio" name="kind" value="wish"><span>Want to go</span></label>
+      </div>
+      <div class="field" id="combo">
+        <label for="artist">Artist or band</label>
+        <input id="artist" required maxlength="120" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="opts" placeholder="Start typing to find one you have added before">
+        <ul id="opts" role="listbox" hidden></ul>
+      </div>
+      <div id="gigFields">
+        <div class="row">
+          <div class="field" id="exactF"><label for="date">Date</label><input id="date" type="date"></div>
+          <div class="field" id="monthF" hidden><label for="amonth">Roughly which month</label><select id="amonth"><option value="">Not sure</option><option value="01">January</option><option value="02">February</option><option value="03">March</option><option value="04">April</option><option value="05">May</option><option value="06">June</option><option value="07">July</option><option value="08">August</option><option value="09">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></div>
+          <div class="field" id="yearF" hidden><label for="ayear">Year, best guess</label><input id="ayear" type="number" inputmode="numeric" min="1950" max="2100" placeholder="2019"></div>
+            <label class="check"><input type="checkbox" id="unsure">Not sure of the exact date</label>
+        </div>
+        <div class="row">
+          <div class="field"><label for="venue">Venue</label><input id="venue" list="venues" maxlength="120"></div>
+          <div class="field"><label for="city">Town or city</label><input id="city" list="cities" maxlength="80"></div>
+        </div>
+      </div>
+      <div class="field"><label for="notes">Notes</label><input id="notes" maxlength="300" placeholder="Support act, who you went with, best song"></div>
+      <p class="hint" id="hint"></p>
+      <div class="acts"><button class="go" type="submit" id="save">Save gig</button><button type="button" id="cancel">Cancel</button><button type="button" id="del" hidden>Delete</button></div>
+      <datalist id="venues"></datalist><datalist id="cities"></datalist>
+    </form>
+    <main id="list"></main>
+    <footer>
+      <span id="status"></span>
+      <button type="button" id="share">Copy a setup link for another device</button>
+      <button type="button" id="backup">Download a backup</button>
+      <button type="button" id="signout">Disconnect this device</button>
+    </footer>
+  </div>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+{
+const CFG={owner:'AJL21715',repo:'concert-log-data',path:'gigs.json'};
+const API='https://api.github.com/repos/'+CFG.owner+'/'+CFG.repo+'/contents/'+CFG.path;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const key=s=>String(s??'').trim().toLowerCase().replace(/\s+/g,' ');
+const okDate=s=>/^\d{4}-\d\d-\d\d$/.test(s||'');
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const my=d=>(MON[+d.slice(5,7)-1]||'')+' '+d.slice(0,4);
+const when=g=>g.approx==='year'?'sometime in '+g.date.slice(0,4):g.approx==='month'?'around '+my(g.date):+g.date.slice(8)+' '+my(g.date);
+const ord=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const times=n=>n===1?'once':n===2?'twice':n+' times';
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const now=()=>new Date().toISOString();
+const uid=()=>window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const f=$('f'),list=$('list'),artist=$('artist'),opts=$('opts'),date=$('date'),venue=$('venue'),city=$('city'),notes=$('notes'),del=$('del'),save=$('save'),unsure=$('unsure'),amonth=$('amonth'),ayear=$('ayear');
+
+/* ---------- data: kept on this device, mirrored to one JSON file in a private GitHub repo ---------- */
+let token=ls.get('cl.key')||'',recs=[],sha=null,syncing=false,again=false,first=false,gigs=[];
+try{recs=JSON.parse(ls.get('cl.data')||'[]')||[]}catch(e){recs=[]}
+const hk=location.hash.match(/^#key=(.+)$/);
+if(hk){token=decodeURIComponent(hk[1]);ls.set('cl.key',token);history.replaceState(null,'',location.pathname)}
+first=!recs.length;
+
+const enc=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=0x8000)o+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(o)};
+const dec=s=>new TextDecoder().decode(Uint8Array.from(atob(String(s).replace(/\s/g,'')),c=>c.charCodeAt(0)));
+const api=(method,body)=>fetch(API,{method,cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'},body:body?JSON.stringify(body):undefined});
+const fail=status=>Object.assign(new Error('GitHub '+status),{status});
+async function pull(){
+  const r=await api('GET');if(!r.ok)throw fail(r.status);
+  const j=await r.json();if(j.encoding!=='base64')throw fail(0);
+  const txt=dec(j.content||'').trim(),d=txt?JSON.parse(txt):{};
+  sha=j.sha;return Array.isArray(d.gigs)?d.gigs:[];
+}
+function merge(a,b){
+  const m=new Map();
+  for(const r of [...a,...b]){if(!r||typeof r.id!=='string')continue;const o=m.get(r.id);if(!o||String(r.updated||'')>String(o.updated||''))m.set(r.id,r)}
+  return [...m.values()].sort((x,y)=>x.id<y.id?-1:1);
+}
+async function sync(){
+  if(!token)return;if(syncing){again=true;return}
+  syncing=true;$('status').textContent='Syncing';
+  try{
+    for(let i=0;;i++){
+      const remote=await pull(),merged=merge(remote,recs),out=JSON.stringify(merged);
+      if(out!==JSON.stringify(recs)){recs=merged;ls.set('cl.data',out);build();render()}
+      if(out===JSON.stringify(merge(remote,[])))break;
+      const r=await api('PUT',{message:'Update gigs',content:enc(JSON.stringify({version:1,gigs:merged},null,1)+'\n'),sha});
+      if(r.ok){sha=(await r.json()).content.sha;break}
+      if((r.status!==409&&r.status!==422)||i>=3)throw fail(r.status);
+    }
+    const d=new Date();$('status').textContent='Saved to GitHub at '+pad(d.getHours())+':'+pad(d.getMinutes());note('');
+  }catch(e){
+    $('status').textContent='Not synced';
+    if(e.status===401){note('GitHub no longer accepts the access key on this device. Your gigs are still here. Connect again to carry on syncing.');needKey()}
+    else if(e.status===404||e.status===403)note('This access key cannot reach concert-log-data. Check it covers that repo with Contents set to Read and write. Changes are being kept on this device.');
+    else if(e.status)note('GitHub did not accept the save just now. Changes are kept on this device and it will try again.');
+    else note('Offline. Changes are kept on this device and will sync when you are back online.');
+  }finally{
+    syncing=false;if(first){first=false;render()}
+    if(again){again=false;sync()}
+  }
+}
+function upsert(id,d){
+  const i=recs.findIndex(r=>r.id===id),r={...(i>=0?recs[i]:{id,added:now()}),...d,updated:now()};
+  if(i>=0)recs[i]=r;else recs.push(r);
+}
+function remove(id){const i=recs.findIndex(r=>r.id===id);if(i>=0)recs[i]={id,deleted:true,updated:now()}}
+function commit(){recs.sort((x,y)=>x.id<y.id?-1:1);ls.set('cl.data',JSON.stringify(recs));build();render();sync()}
+
+/* ---------- derived view of the data ---------- */
+let editId=null,fMode='new',toastT=0,askKey=false;
+let M={t:today(),A:new Map(),dated:[],up:[],seen:[],wishes:[]};
+function build(){
+  const t=today(),A=new Map(),dated=[],wishes=[];
+  gigs=recs.filter(r=>r&&!r.deleted).map(r=>({...r})).sort((a,b)=>String(a.added||'')<String(b.added||'')?-1:1);
+  for(const g of gigs){
+    const k=key(g.artist);if(!k)continue;
+    if(!A.has(k))A.set(k,{k,name:String(g.artist).trim(),seen:0,last:null,next:null,wish:null,all:[]});
+    g.wish=!okDate(g.date);(g.wish?wishes:dated).push(g);
+  }
+  dated.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  for(const g of dated){const a=A.get(key(g.artist));a.all.push(g);g.nth=a.all.length;if(g.date<=t){a.seen++;a.last=g}else if(!a.next)a.next=g}
+  for(const g of wishes)A.get(key(g.artist)).wish=g;
+  wishes.sort((a,b)=>String(a.artist).localeCompare(String(b.artist)));
+  M={t,A,dated,wishes,up:dated.filter(g=>g.date>t),seen:dated.filter(g=>g.date<=t)};
+  const uniq=p=>[...new Set(gigs.map(g=>String(g[p]||'').trim()).filter(Boolean))].sort().map(v=>new Option(v,v));
+  $('venues').replaceChildren(...uniq('venue'));$('cities').replaceChildren(...uniq('city'));
+}
+
+const view=()=>({'#bucket-list':'bucket','#artists':'artists'}[location.hash]||'gigs');
+const empty=(h,p,btn,mode)=>`<div class="empty"><h2>${h}</h2><p>${p}</p><button class="go" type="button" data-add="${mode||'new'}">${btn}</button></div>`;
+
+function ticket(g,cls){
+  const up=g.date>M.t,days=Math.round((Date.parse(g.date)-Date.parse(M.t))/864e5);
+  const where=[g.venue,g.city].map(v=>String(v||'').trim()).filter(Boolean).join(', ');
+  const nth=up?`Will be your ${ord(g.nth)} time`:g.nth===1?'First time seeing them':`${ord(g.nth)} time seeing them`;
+  const chip=up&&!g.approx?`<span class="chip">${days===1?'Tomorrow':'In '+days+' days'}</span>`:'';
+  const stub=g.approx?`<b>~</b><span>${esc(g.approx==='year'?g.date.slice(0,4):my(g.date))}</span>`:`<b>${+g.date.slice(8)}</b><span>${esc(my(g.date))}</span>`;
+  return `<div class="tk${up?' up':''}${cls?' '+cls:''}"><span class="stub">${stub}</span>
+<span class="body"><strong>${esc(g.artist)}</strong>${where?`<span class="where">${esc(where)}</span>`:''}${g.notes?`<span class="notes">${esc(g.notes)}</span>`:''}
+<span class="meta">${chip}<span>${nth}</span>${g.approx?'<span>Date is a guess</span>':''}${g.fromBucket?'<span class="stamp">Bucket list ticked off</span>':''}</span></span>
+<button class="ed" type="button" data-id="${esc(g.id)}" aria-label="Edit ${esc(g.artist)}, ${esc(when(g))}">Edit</button></div>`;
+}
+
+const views={
+  gigs(){
+    if(!M.dated.length)return empty('No gigs logged yet','Add the first one you remember. Every artist you add is saved to the dropdown, so the next time you see them it is one tap and their count goes up.','Add a gig');
+    let h='';const by={};
+    if(M.up.length)h+=`<h2>Coming up<span>${M.up.length} booked</span></h2><div class="grid">${M.up.map(g=>ticket(g)).join('')}</div>`;
+    for(const g of M.seen)(by[g.date.slice(0,4)]??=[]).push(g);
+    for(const y of Object.keys(by).sort().reverse())h+=`<h2>${esc(y)}<span>${plural(by[y].length,'gig')}</span></h2><div class="grid">${by[y].reverse().map(g=>ticket(g)).join('')}</div>`;
+    return h;
+  },
+  bucket(){
+    const done=M.dated.filter(g=>g.fromBucket).reverse();
+    if(!M.wishes.length&&!done.length)return empty('Nobody on the bucket list yet','Add the artists you want to see with Want to go. When you book one, add the date and it gets ticked off here.','Add to the bucket list','wish');
+    let h='';
+    if(M.wishes.length)h+=`<h2>Still to see<span>${M.wishes.length}</span></h2><div class="grid">${M.wishes.map(g=>{const a=M.A.get(key(g.artist));
+      return `<div class="tk"><span class="stub"><i class="box"></i></span><span class="body"><strong>${esc(g.artist)}</strong>${g.notes?`<span class="notes">${esc(g.notes)}</span>`:''}
+<span class="meta"><span>${a.seen?'Seen '+times(a.seen)+' already':a.next?'Booked, not seen yet':'Never seen live'}</span><button class="go sm" type="button" data-book="${esc(g.id)}">Booked it</button></span></span>
+<button class="ed" type="button" data-id="${esc(g.id)}" aria-label="Edit ${esc(g.artist)}">Edit</button></div>`}).join('')}</div>`;
+    if(done.length)h+=`<h2>Ticked off<span>${done.length}</span></h2><div class="grid">${done.map(g=>ticket(g,'done')).join('')}</div>`;
+    return h;
+  },
+  artists(){
+    const as=[...M.A.values()].sort((a,b)=>b.seen-a.seen||a.name.localeCompare(b.name));
+    if(!as.length)return empty('No artists yet','Every artist you add shows up here with how many times you have seen them.','Add a gig');
+    const max=Math.max(1,...as.map(a=>a.seen));
+    return `<h2>Times seen<span>${plural(as.length,'artist')}</span></h2><div class="grid">${as.map(a=>{
+      const sub=[a.last?'Last seen '+when(a.last)+(a.last.venue?' at '+a.last.venue:''):'',a.next?'Booked for '+when(a.next):'',a.wish?'On the bucket list':''].filter(Boolean).join('. ');
+      return `<div class="ar"><strong>${esc(a.name)}</strong><b>${a.seen}×</b><span class="track"><i style="width:${Math.round(a.seen/max*100)}%"></i></span><span class="sub">${esc(sub)}</span></div>`}).join('')}</div>`;
+  }
+};
+
+function render(){
+  const v=view(),href={gigs:'#gigs',bucket:'#bucket-list',artists:'#artists'}[v],on=!!token;
+  $('setup').hidden=on&&!askKey;$('app').hidden=!on;
+  document.querySelectorAll('.tabs a').forEach(a=>a.getAttribute('href')===href?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  $('nSeen').textContent=M.seen.length;$('nArt').textContent=[...M.A.values()].filter(a=>a.seen).length;$('nWish').textContent=M.wishes.length;
+  $('addBtn').textContent=v==='bucket'?'Add to the bucket list':'Add a gig';
+  list.innerHTML=first?'<p class="load">Loading your gigs</p>':views[v]();
+}
+function note(s){$('note').textContent=s;$('note').hidden=!s}
+function toast(s){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},3800)}
+function needKey(){askKey=true;render()}
+
+/* ---------- artist dropdown ---------- */
+function hideOpts(){opts.hidden=true;artist.setAttribute('aria-expanded','false')}
+function showOpts(){
+  const raw=artist.value.trim(),q=key(raw);
+  const m=[...M.A.values()].filter(a=>!q||a.k.includes(q)).sort((a,b)=>(b.k.startsWith(q)-a.k.startsWith(q))||b.seen-a.seen||a.name.localeCompare(b.name)).slice(0,8);
+  opts.innerHTML=m.map(a=>`<li role="option" data-n="${esc(a.name)}">${esc(a.name)}<span>${a.seen?'Seen '+times(a.seen):a.wish?'On the bucket list':'Booked'}</span></li>`).join('')+(q&&!M.A.has(q)?`<li role="option" class="new" data-n="${esc(raw)}">Add “${esc(raw)}” as a new artist</li>`:'');
+  opts.hidden=!opts.children.length;artist.setAttribute('aria-expanded',String(!opts.hidden));
+}
+function pick(li){artist.value=li.dataset.n;hideOpts();hint();(f.kind.value==='wish'?notes:unsure.checked?ayear:date).focus()}
+function hint(){
+  const a=M.A.get(key(artist.value)),w=f.kind.value==='wish';let s='';
+  if(a){
+    const n=a.all.filter(g=>g.id!==editId).length,open=a.wish&&(a.wish.id!==editId||fMode==='book');
+    if(w)s=a.wish&&a.wish.id!==editId?a.name+' is already on your bucket list.':a.seen?'You have already seen '+a.name+' '+times(a.seen)+'.':'';
+    else s=(n?'You have '+plural(n,'other gig')+' logged for '+a.name+'. ':'')+(open?'Saving this ticks '+a.name+' off your bucket list.':'');
+  }
+  $('hint').textContent=s;
+}
+
+/* ---------- add and edit form ---------- */
+function syncKind(){
+  const w=f.kind.value==='wish',u=unsure.checked;
+  $('gigFields').hidden=w;$('exactF').hidden=u;$('monthF').hidden=!u;$('yearF').hidden=!u;
+  date.required=!w&&!u;ayear.required=!w&&u;save.textContent=w?'Save to bucket list':'Save gig';hint();
+}
+function readDate(){
+  if(!unsure.checked)return okDate(date.value)?{date:date.value,approx:''}:null;
+  const y=Math.round(+ayear.value),m=amonth.value,t=today();if(!(y>=1900&&y<=2100))return null;
+  let d=m?y+'-'+m+'-15':y+'-07-01';const start=m?y+'-'+m+'-01':y+'-01-01';
+  if(d>t&&start<=t)d=t;
+  return {date:d,approx:m?'month':'year'};
+}
+function openForm(mode,g){
+  f.reset();editId=g?g.id:null;fMode=mode;
+  f.kind.value=mode==='book'?'gig':g?(g.wish?'wish':'gig'):mode==='wish'?'wish':'gig';
+  if(g){
+    artist.value=g.artist||'';notes.value=g.notes||'';
+    if(!g.wish){venue.value=g.venue||'';city.value=g.city||'';
+      if(g.approx){unsure.checked=true;ayear.value=g.date.slice(0,4);amonth.value=g.approx==='month'?g.date.slice(5,7):''}else date.value=g.date}
+  }
+  $('fTitle').textContent=mode==='book'?'Booked it':mode==='edit'?'Edit entry':mode==='wish'?'Add to the bucket list':'Add a gig';
+  del.hidden=mode!=='edit';del.textContent='Delete';del.dataset.sure='';
+  hideOpts();syncKind();f.hidden=false;f.scrollIntoView({block:'start'});(mode==='book'?date:artist).focus({preventScroll:true});
+}
+function closeForm(){f.hidden=true;editId=null;hideOpts()}
+
+$('addBtn').addEventListener('click',()=>openForm(view()==='bucket'?'wish':'new'));
+$('cancel').addEventListener('click',closeForm);
+f.querySelectorAll('[name=kind]').forEach(r=>r.addEventListener('change',syncKind));
+unsure.addEventListener('change',()=>{syncKind();if(unsure.checked&&!ayear.value&&okDate(date.value)){ayear.value=date.value.slice(0,4);amonth.value=date.value.slice(5,7)}});
+list.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.add)return openForm(b.dataset.add);
+  const g=gigs.find(x=>x.id===(b.dataset.book||b.dataset.id));
+  if(g)openForm(b.dataset.book?'book':'edit',g);
+});
+artist.addEventListener('input',()=>{showOpts();hint()});
+artist.addEventListener('click',()=>{if(opts.hidden)showOpts()});
+artist.addEventListener('keydown',e=>{
+  const items=[...opts.children],i=items.findIndex(li=>li.classList.contains('on'));
+  if(e.key==='Escape')return hideOpts();
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    e.preventDefault();if(opts.hidden){showOpts();return}
+    if(!items.length)return;const n=(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length;
+    items.forEach((li,j)=>li.classList.toggle('on',j===n));items[n].scrollIntoView({block:'nearest'});
+  }else if(e.key==='Enter'&&!opts.hidden&&i>=0){e.preventDefault();pick(items[i])}
+});
+opts.addEventListener('click',e=>{const li=e.target.closest('li');if(li)pick(li)});
+document.addEventListener('click',e=>{if(!$('combo').contains(e.target))hideOpts()});
+document.addEventListener('focusin',e=>{if(!$('combo').contains(e.target))hideOpts()});
+
+f.addEventListener('submit',e=>{
+  e.preventDefault();
+  const raw=artist.value.trim().replace(/\s+/g,' ');if(!raw)return;
+  const a=M.A.get(key(raw)),cur=gigs.find(g=>g.id===editId)||null,w=f.kind.value==='wish';
+  const name=cur&&key(cur.artist)===key(raw)?raw:a?a.name:raw;let msg='Saved';
+  if(w){
+    if(a&&a.wish&&a.wish.id!==editId)return toast(a.name+' is already on your bucket list');
+    const d={artist:name,wish:true,date:'',approx:'',venue:'',city:'',notes:notes.value.trim(),fromBucket:false};
+    if(cur)upsert(cur.id,d);else{upsert(uid(),d);msg=name+' is on the bucket list'}
+  }else{
+    const dt=readDate();if(!dt){(unsure.checked?ayear:date).focus();return toast(unsure.checked?'Add your best guess at the year':'Pick the date first')}
+    const d={artist:name,wish:false,...dt,venue:venue.value.trim(),city:city.value.trim(),notes:notes.value.trim()};
+    const open=a&&a.wish&&(!cur||a.wish.id!==cur.id)?a.wish:null;
+    if(cur){
+      const tick=cur.wish||!!open;
+      upsert(cur.id,tick?{...d,fromBucket:true}:d);if(open)remove(open.id);
+      if(tick)msg='Bucket list ticked off: '+name;
+    }else if(open){upsert(open.id,{...d,notes:d.notes||open.notes||'',fromBucket:true});msg='Bucket list ticked off: '+name}
+    else upsert(uid(),{...d,fromBucket:false});
+  }
+  closeForm();commit();toast(msg);
+});
+del.addEventListener('click',()=>{
+  if(!del.dataset.sure){del.dataset.sure='1';del.textContent='Tap again to delete';return}
+  if(!editId)return;remove(editId);closeForm();commit();toast('Deleted');
+});
+
+/* ---------- connecting a device, backup ---------- */
+$('keyLink').href='https://github.com/settings/personal-access-tokens/new?name=Concert+log&description=Lets+my+concert+log+save+gigs&target_name='+CFG.owner+'&contents=write';
+$('keyForm').addEventListener('submit',async e=>{
+  e.preventDefault();const old=token,msg=$('keyMsg');token=$('key').value.trim();
+  $('keyBtn').disabled=true;msg.textContent='Checking with GitHub';
+  try{await pull();ls.set('cl.key',token);askKey=false;$('key').value='';msg.textContent='';note('');first=!recs.length;render();sync()}
+  catch(err){
+    token=old;
+    msg.textContent=err.status===401?'GitHub did not recognise that key. Copy it again and paste the whole thing.':err.status===404||err.status===403?'That key works but cannot reach concert-log-data. Check steps 3 and 4.':err.status?'GitHub answered with an error ('+err.status+'). Try again in a minute.':'Could not reach GitHub. Check your connection and try again.';
+  }finally{$('keyBtn').disabled=false}
+});
+$('share').addEventListener('click',async()=>{
+  const url=location.origin+location.pathname+'#key='+encodeURIComponent(token);
+  try{await navigator.clipboard.writeText(url);toast('Link copied. Open it on your other device, and keep it private.')}
+  catch(e){window.prompt('Copy this link and open it on your other device. Keep it private.',url)}
+});
+$('backup').addEventListener('click',()=>{
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,gigs:recs.filter(r=>!r.deleted)},null,1)],{type:'application/json'}));
+  a.download='concert-log-'+today()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+});
+$('signout').addEventListener('click',e=>{
+  const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove the key and gigs from this device';return}
+  b.dataset.sure='';b.textContent='Disconnect this device';ls.del('cl.key');ls.del('cl.data');token='';recs=[];sha=null;askKey=false;closeForm();build();render();
+});
+
+window.addEventListener('hashchange',render);
+window.addEventListener('online',sync);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
+build();render();sync();
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
