@@ -89,7 +89,7 @@ h2 span{font:700 14px Archivo,system-ui,sans-serif;margin-left:8px;color:var(--i
 #gigFields{display:grid;gap:14px}
 .check{align-self:end;display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:15px;cursor:pointer;width:fit-content}
 .check input{width:22px;height:22px;accent-color:var(--pink);flex:none}
-.opts{margin:0;padding:4px;list-style:none;background:var(--paper);border:2px solid var(--ink);border-radius:8px;max-height:280px;overflow-y:auto;box-shadow:0 6px 0 color-mix(in srgb,var(--ink) 18%,transparent)}
+.opts{position:absolute;z-index:5;top:100%;left:0;right:0;margin:4px 0 0;padding:4px;list-style:none;background:var(--paper);border:2px solid var(--ink);border-radius:8px;max-height:280px;overflow-y:auto;box-shadow:0 6px 0 color-mix(in srgb,var(--ink) 18%,transparent)}
 .opts li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;padding:6px 10px;border-radius:5px;cursor:pointer;font-weight:700;overflow-wrap:anywhere}
 .opts li span{font-size:13px;font-weight:500;color:var(--mute);white-space:nowrap}
 .opts li:hover,.opts li.on{background:color-mix(in srgb,var(--ink) 12%,transparent)}
@@ -361,7 +361,8 @@ function combo(input,ul,noun,items,onPick,enterAdds){
   const show=()=>{
     const raw=clean(),q=key(raw),r=items(q);
     ul.innerHTML=r.list.slice(0,8).map(o=>`<li role="option" data-v="${esc(o.v)}">${esc(o.v)}<span>${esc(o.sub)}</span></li>`).join('')+(q&&!r.exact?`<li role="option" class="new" data-v="${esc(raw)}">Add “${esc(raw)}” as a new ${noun}</li>`:'');
-    ul.hidden=!ul.children.length;input.setAttribute('aria-expanded',String(!ul.hidden));
+    const only=r.exact&&ul.children.length===1&&key(ul.children[0].dataset.v)===q;
+    ul.hidden=!ul.children.length||only;input.setAttribute('aria-expanded',String(!ul.hidden));
   };
   input.addEventListener('input',show);
   input.addEventListener('click',()=>{if(ul.hidden)show()});
