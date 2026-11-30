@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Concert Log</title>
-<meta name="theme-color" content="#ffd23f">
+<meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="only light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:only light;--bg:light-dark(#ffd23f,#15130d);--ink:light-dark(#17130c,#f6efdc);--head:light-dark(#17130c,#ffd23f);--paper:light-dark(#fffdf6,#262218);--mute:light-dark(#655c48,#b9ad8c);--pink:light-dark(#d4006f,#ff5fae);--blue:light-dark(#1f33c9,#4a5cf0);--cta:light-dark(#17130c,#ffd23f);--cta-ink:light-dark(#ffd23f,#17130c);--stub:84px}
+:root{color-scheme:only light;--bg:#ffffff;--ink:#17130c;--head:#17130c;--paper:#f6f4ee;--yellow:#ffd23f;--mute:#655c48;--pink:#d4006f;--blue:#1f33c9;--cta:#17130c;--cta-ink:#ffd23f;--stub:84px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -26,11 +26,23 @@ h1,h2,.tally b,.tabs a,.stub b,.tk strong,.ar strong,.ar b,.stamp{font-family:An
 h1{margin:0;font-size:clamp(36px,6vw,52px);line-height:1.05;letter-spacing:-.01em;color:var(--head)}
 .tally{display:flex;gap:clamp(16px,4vw,36px);margin:0;font-size:14px;font-weight:500}
 .tally b{display:block;font-size:clamp(32px,5vw,44px);line-height:1;color:var(--head)}
+.next{display:grid;grid-template-columns:minmax(0,1fr) auto;background:var(--yellow);border-radius:14px;margin-top:20px;overflow:hidden}
+.nx{display:grid;gap:4px;align-content:center;padding:clamp(16px,3vw,26px)}
+.nl{font-size:14px;font-weight:700}
+.nx strong{font-family:Anton,Impact,"Arial Narrow",sans-serif;font-weight:400;font-size:clamp(32px,6vw,50px);line-height:1.05;overflow-wrap:anywhere}
+.nw{font-size:16px;font-weight:700}
+.ns{font-size:15px;font-weight:500}
+.nc{position:relative;display:grid;place-content:center;justify-items:center;text-align:center;padding:16px clamp(14px,3vw,34px);border-left:2px dashed var(--bg);min-width:112px}
+.nc::before,.nc::after{content:"";position:absolute;left:-8px;width:14px;height:14px;border-radius:50%;background:var(--bg)}
+.nc::before{top:-7px}
+.nc::after{bottom:-7px}
+.nc b{font-family:Anton,Impact,"Arial Narrow",sans-serif;font-weight:400;font-size:clamp(46px,9vw,78px);line-height:1}
+.nc span{font-size:14px;font-weight:700;white-space:nowrap}
 .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-block:22px 18px}
 .tabs{display:flex;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:none}
 .tabs a{font-size:20px;line-height:1;padding:12px 14px;border-radius:999px;color:var(--ink);text-decoration:none}
 .tabs a:hover{background:color-mix(in srgb,var(--ink) 12%,transparent)}
-.tabs a[aria-current]{background:var(--ink);color:var(--bg)}
+.tabs a[aria-current]{background:var(--ink);color:var(--yellow)}
 button{font:700 15px/1 Archivo,system-ui,sans-serif;cursor:pointer;border-radius:8px;min-height:44px;padding:0 16px;border:2px solid var(--ink);background:none;color:var(--ink)}
 button:hover{background:color-mix(in srgb,var(--ink) 10%,transparent)}
 button:active{transform:translateY(1px)}
@@ -47,7 +59,7 @@ h2 span{font:700 14px Archivo,system-ui,sans-serif;margin-left:8px;color:var(--i
 .tk::before,.tk::after{content:"";position:absolute;left:calc(var(--stub) - 8px);width:14px;height:14px;border-radius:50%;background:var(--cut,var(--bg))}
 .tk::before{top:-7px}
 .tk::after{bottom:-7px}
-.stub{display:grid;place-content:center;justify-items:center;text-align:center;padding:12px 4px;border-right:2px dashed var(--cut,var(--bg))}
+.stub{background:var(--yellow);display:grid;place-content:center;justify-items:center;text-align:center;padding:12px 4px;border-right:2px dashed var(--cut,var(--bg))}
 .stub b{font-size:36px;line-height:1}
 .stub span{font-size:13px;font-weight:700;white-space:nowrap}
 .up .stub{background:var(--blue);color:#fff}
@@ -71,8 +83,7 @@ h2 span{font:700 14px Archivo,system-ui,sans-serif;margin-left:8px;color:var(--i
 .sub{grid-column:1/-1;font-size:14px;color:var(--mute);overflow-wrap:anywhere}
 .vbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-bottom:4px}
 .vbar .field{flex:1 1 220px}
-.vbar button{min-height:46px;background:var(--paper)}
-.vbar button:hover{background:color-mix(in srgb,var(--paper) 85%,var(--ink))}
+.vbar button{min-height:46px}
 .vlist{display:grid;gap:10px}
 .vr{background:var(--paper);border-radius:10px;overflow:hidden}
 .vh{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;text-align:left;border:0;border-radius:0;padding:14px;font:inherit}
@@ -100,7 +111,8 @@ h2 span{font:700 14px Archivo,system-ui,sans-serif;margin-left:8px;color:var(--i
 .seg input:focus-visible+span{outline:3px solid var(--pink);outline-offset:2px}
 .field{display:grid;gap:5px;position:relative;align-content:start}
 .field label{font-size:14px;font-weight:700}
-.field input,.field select{font:16px Archivo,system-ui,sans-serif;width:100%;min-height:46px;padding:0 12px;border:2px solid var(--ink);border-radius:8px;background:var(--paper);color:var(--ink)}
+.field label i{font-style:normal;font-weight:500;color:var(--mute);margin-left:4px}
+.field input,.field select{font:16px Archivo,system-ui,sans-serif;width:100%;min-height:46px;padding:0 12px;border:2px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink)}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:14px}
 #gigFields{display:grid;gap:14px}
 .check{align-self:end;display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:15px;cursor:pointer;width:fit-content}
@@ -126,8 +138,10 @@ footer{margin-top:40px;padding-top:14px;border-top:2px solid color-mix(in srgb,v
 footer span{margin-right:auto}
 footer button{border:0;padding:0;font-size:14px;text-decoration:underline;text-underline-offset:3px}
 footer button:hover{background:none;color:var(--pink)}
-#toast{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);font-weight:700;padding:12px 18px;border-radius:999px;text-align:center}
-@media(max-width:600px){:root{--stub:68px}.bar>button{flex:1 1 100%}.stub b{font-size:30px}.tk strong{font-size:21px}.tabs a{font-size:18px;padding:11px 10px}.ed{min-width:46px;padding:0 9px}}
+#toast{color:#fff;position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--ink);font-weight:700;padding:12px 18px;border-radius:999px;text-align:center}
+@media(max-width:600px){:root{--stub:68px}.bar>button{flex:1 1 100%}.stub b{font-size:30px}.tk strong{font-size:21px}.tabs a{font-size:18px;padding:11px 10px}.ed{min-width:46px;padding:0 9px}
+#addBtn{position:fixed;z-index:8;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));flex:none;min-height:54px;padding:0 22px;border-radius:999px;font-size:16px;box-shadow:0 4px 0 color-mix(in srgb,var(--ink) 25%,transparent)}
+#toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}.wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}}
 @media(min-width:860px){.grp{display:grid;grid-template-columns:150px minmax(0,1fr);gap:0 20px;align-items:start;margin-top:28px}.grp h2{margin:4px 0 0;font-size:40px;line-height:1;position:sticky;top:14px}.grp h2 span{display:block;margin:6px 0 0}}
 @media(prefers-reduced-motion:no-preference){.anim .tk,.anim .ar,.anim .vr{animation:in .25s ease-out both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style>
@@ -157,6 +171,7 @@ footer button:hover{background:none;color:var(--pink)}
   </section>
 
   <div id="app" hidden>
+    <section class="next" id="next" aria-label="Next concert" hidden></section>
     <div class="bar">
       <nav class="tabs" aria-label="Views"><a href="#gigs">Gigs</a><a href="#bucket-list">Bucket list</a><a href="#artists">Artists</a><a href="#stadiums">Stadiums</a></nav>
       <button class="go" id="addBtn" type="button">Add a gig</button>
@@ -182,17 +197,17 @@ footer button:hover{background:none;color:var(--pink)}
             <label class="check"><input type="checkbox" id="unsure">Not sure of the exact date</label>
         </div>
         <div class="row">
-          <div class="field"><label for="venue">Venue or arena</label><input id="venue" maxlength="120" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="venOpts" placeholder="Start typing to find one you have been to"><ul id="venOpts" class="opts" role="listbox" hidden></ul></div>
-          <div class="field"><label for="city">Town or city</label><input id="city" list="cities" maxlength="80"></div>
+          <div class="field"><label for="venue">Venue or arena<i>optional</i></label><input id="venue" maxlength="120" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="venOpts" placeholder="Start typing to find one you have been to"><ul id="venOpts" class="opts" role="listbox" hidden></ul></div>
+          <div class="field"><label for="city">Town or city<i>optional</i></label><input id="city" list="cities" maxlength="80"></div>
         </div>
         <div class="field">
-          <label for="sup">Support acts you saw</label>
+          <label for="sup">Support acts<i>optional, add as many as you like</i></label>
           <div class="chips" id="chips"></div>
           <input id="sup" maxlength="120" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="supOpts" placeholder="Type a name, then pick it or press Enter">
           <ul id="supOpts" class="opts" role="listbox" hidden></ul>
         </div>
       </div>
-      <div class="field"><label for="notes">Notes</label><input id="notes" maxlength="300" placeholder="Who you went with, best song, anything else"></div>
+      <div class="field"><label for="notes">Notes<i>optional</i></label><input id="notes" maxlength="300" placeholder="Who you went with, best song, anything else"></div>
       <p class="hint" id="hint"></p>
       <div class="acts"><button class="go" type="submit" id="save">Save gig</button><button type="button" id="cancel">Cancel</button><button type="button" id="del" hidden>Delete</button></div>
       <datalist id="cities"></datalist>
@@ -377,6 +392,12 @@ function render(){
   $('nSeen').textContent=M.seen.length;$('nArt').textContent=[...M.A.values()].filter(a=>a.seen).length;$('nWish').textContent=M.wishes.length;
   $('addBtn').textContent=v==='bucket'?'Add to the bucket list':'Add a gig';
   $('vbar').hidden=v!=='venues'||first||![...M.V.values()].some(x=>x.seen);list.classList.toggle('anim',v!==lastView);lastView=v;
+  const nx=first?null:M.dated.find(g=>g.date>=M.t),nb=$('next');
+  if(nx){
+    const d=Math.round((Date.parse(nx.date)-Date.parse(M.t))/864e5),p=place(nx),day=nx.approx?'':new Date(+nx.date.slice(0,4),+nx.date.slice(5,7)-1,+nx.date.slice(8)).toLocaleDateString('en-GB',{weekday:'long'})+' ';
+    nb.innerHTML=`<div class="nx"><span class="nl">Next concert</span><strong>${esc(nx.artist)}</strong><span class="nw">${esc(day+cap(when(nx)))}${p?' at '+esc(p):''}</span><span class="ns">${nx.support.length?'Support: '+esc(nx.support.join(', ')):'No support acts added yet'}</span></div><div class="nc">${nx.approx?'<b>~</b><span>date is a guess</span>':d===0?'<b>Today</b>':`<b>${d}</b><span>${d===1?'day':'days'} to go</span>`}</div>`;
+  }
+  nb.hidden=!nx;
   list.innerHTML=first?'<p class="load">Loading your gigs</p>':views[v]();
 }
 function note(s){$('note').textContent=s;$('note').hidden=!s}
@@ -468,9 +489,9 @@ function openForm(mode,g){
   }
   $('fTitle').textContent=mode==='book'?'Booked it':mode==='edit'?'Edit entry':mode==='wish'?'Add to the bucket list':'Add a gig';
   del.hidden=mode!=='edit';del.textContent='Delete';del.dataset.sure='';
-  hideOpts();syncKind();f.hidden=false;f.scrollIntoView({block:'start'});(mode==='book'?date:artist).focus({preventScroll:true});
+  hideOpts();syncKind();f.hidden=false;$('addBtn').hidden=true;f.scrollIntoView({block:'start'});(mode==='book'?date:artist).focus({preventScroll:true});
 }
-function closeForm(){f.hidden=true;editId=null;hideOpts()}
+function closeForm(){f.hidden=true;$('addBtn').hidden=false;editId=null;hideOpts()}
 
 $('addBtn').addEventListener('click',()=>openForm(view()==='bucket'?'wish':'new'));
 $('cancel').addEventListener('click',closeForm);
