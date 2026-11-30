@@ -268,7 +268,7 @@ function commit(){recs.sort((x,y)=>x.id<y.id?-1:1);ls.set('cl.data',JSON.stringi
 /* ---------- derived view of the data ---------- */
 let editId=null,fMode='new',toastT=0,askKey=false,sups=[];
 let M={t:today(),A:new Map(),V:new Map(),dated:[],up:[],seen:[],wishes:[]};
-const place=g=>[g.venue,g.city].map(v=>String(v||'').trim()).filter(Boolean).join(', ');
+const place=g=>{const v=String(g.venue||'').trim(),c=String(g.city||'').trim();return v&&c&&!key(v).includes(key(c))?v+', '+c:v||c};
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function build(){
   const t=today(),A=new Map(),V=new Map(),dated=[],wishes=[];
