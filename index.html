@@ -59,7 +59,6 @@ h2 span{font:400 13px Inter,system-ui,sans-serif;color:var(--mute)}
 .stub b{font-size:26px;line-height:26px;font-weight:700}
 .stub span{font-size:11.5px;font-weight:500;color:var(--mute);white-space:nowrap}
 .up .stub b{color:var(--accent)}
-.box{display:block;width:24px;height:24px;border:2px solid var(--mute);border-radius:7px}
 .body{flex:1;display:grid;gap:1px}
 .tk strong{font-size:17px;line-height:23px;font-weight:600;overflow-wrap:anywhere}
 .done strong{text-decoration:line-through;text-decoration-color:var(--accent);text-decoration-thickness:2px}
@@ -127,6 +126,7 @@ h2 span{font:400 13px Inter,system-ui,sans-serif;color:var(--mute)}
 .opts{position:absolute;z-index:5;top:100%;left:0;right:0;margin:6px 0 0;padding:4px;list-style:none;background:var(--pop);border:1px solid var(--edge);border-radius:14px;max-height:280px;overflow-y:auto;box-shadow:0 16px 32px rgba(0,0,0,.5)}
 .opts li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;padding:6px 12px;border-radius:10px;cursor:pointer;font-size:15px;font-weight:500;overflow-wrap:anywhere}
 #venOpts{right:auto;width:min(calc(200% + 12px),calc(100vw - 40px))}
+#cityOpts{left:auto;width:min(calc(200% + 12px),calc(100vw - 40px))}
 .opts li:hover,.opts li.on{background:var(--hi)}
 .opts li.new{color:var(--soft);border-top:1px solid var(--line);border-radius:0 0 10px 10px;margin-top:4px}
 .opts li.new:first-child{border-top:0;border-radius:10px;margin-top:0}
@@ -214,7 +214,7 @@ footer button:hover{background:none;color:var(--text)}
         </div>
         <div class="row">
           <div class="field"><label for="venue">Venue or arena<i>optional</i></label><input id="venue" maxlength="120" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="venOpts" placeholder="Start typing"><ul id="venOpts" class="opts" role="listbox" hidden></ul></div>
-          <div class="field"><label for="city">Town or city<i>optional</i></label><input id="city" list="cities" maxlength="80"></div>
+          <div class="field"><label for="city">Town or city<i>optional</i></label><input id="city" maxlength="80" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cityOpts"><ul id="cityOpts" class="opts" role="listbox" hidden></ul></div>
         </div>
         <div class="field">
           <label for="sup">Support acts<i>optional, add as many as you like</i></label>
@@ -226,7 +226,6 @@ footer button:hover{background:none;color:var(--text)}
       <div class="field"><label for="notes">Notes<i>optional</i></label><input id="notes" maxlength="300" placeholder="Who you went with, best song"></div>
       <p class="hint" id="hint"></p>
       <div class="acts"><button class="go" type="submit" id="save">Save gig</button><button type="button" id="del" hidden>Delete</button></div>
-      <datalist id="cities"></datalist>
     </form>
     <div class="vbar" id="vbar" hidden>
       <div class="field"><label for="vq">Search stadiums</label><input id="vq" type="search" placeholder="Name or town" autocomplete="off"></div>
@@ -352,7 +351,6 @@ function build(){
   for(const g of wishes)A.get(key(g.artist)).wish=g;
   wishes.sort((a,b)=>String(a.artist).localeCompare(String(b.artist)));
   M={t,n,A,V,dated,wishes,up:dated.filter(g=>!past(g)),seen:dated.filter(past)};
-  $('cities').replaceChildren(...[...new Set(gigs.map(g=>String(g.city||'').trim()).filter(Boolean))].sort().map(v=>new Option(v,v)));
 }
 
 const view=()=>({'#bucket-list':'bucket','#artists':'artists','#stadiums':'venues'}[location.hash]||'gigs');
@@ -383,7 +381,7 @@ const views={
     if(!M.wishes.length&&!done.length)return empty('Nobody on the bucket list yet','Add the artists you want to see with Want to go. When you book one, add the date and it gets ticked off here.','Add to the bucket list','wish');
     let h='';
     if(M.wishes.length)h+=`<h2>Still to see<span>${M.wishes.length}</span></h2><div class="grid">${M.wishes.map(g=>{const a=M.A.get(key(g.artist));
-      return `<div class="tk"><span class="stub"><i class="box"></i></span><span class="body"><strong>${esc(g.artist)}</strong>${g.notes?`<span class="notes">${esc(g.notes)}</span>`:''}
+      return `<div class="tk"><span class="body"><strong>${esc(g.artist)}</strong>${g.notes?`<span class="notes">${esc(g.notes)}</span>`:''}
 <span class="meta"><span>${a.seen?'Seen '+times(a.seen)+(a.head?' already':' as a support act'):a.next?'Booked, not seen yet':'Never seen live'}</span><button class="go sm" type="button" data-book="${esc(g.id)}">Booked it</button></span></span>
 <button class="ed" type="button" data-id="${esc(g.id)}" aria-label="Edit ${esc(g.artist)}">${CHEV}</button></div>`}).join('')}</div>`;
     if(done.length)h+=`<h2>Ticked off<span>${done.length}</span></h2><div class="grid">${done.map(g=>ticket(g,'done')).join('')}</div>`;
@@ -530,12 +528,22 @@ function combo(input,ul,noun,items,onPick,enterAdds,src){
 const artistList=(q,skip)=>({exact:M.A.has(q),skip,list:[...M.A.values()].filter(a=>(!q||a.k.includes(q))&&!(skip&&skip.has(a.k)))
   .sort((a,b)=>(b.k.startsWith(q)-a.k.startsWith(q))||b.seen-a.seen||a.name.localeCompare(b.name))
   .map(a=>({v:a.name,sub:a.seen?'Seen: '+plural(a.seen,'time'):''}))});
+let cityAuto='';const unfill=()=>{if(cityAuto&&city.value===cityAuto)city.value='';cityAuto=''};
 const dz={find:deezer,cache:dzCache,pics:true,min:2,delay:250},ph={find:photon,cache:phCache,min:3,delay:400,ok:()=>Date.now()>phRest,prep:venueFound};
 const hideA=combo(artist,$('opts'),'artist',q=>artistList(q),v=>{artist.value=v;hint();(f.kind.value==='wish'?notes:unsure.checked?ayear:date).focus()},false,dz);
 const hideS=combo(sup,$('supOpts'),'artist',q=>artistList(q,new Set([key(artist.value),...sups.map(key)])),v=>{addSup(v);sup.value='';sup.focus()},true,dz);
 const hideV=combo(venue,$('venOpts'),'venue',q=>({exact:M.V.has(q),list:[...M.V.values()].filter(v=>!q||v.k.includes(q)||key(v.city).includes(q)).sort((a,b)=>(b.k.startsWith(q)-a.k.startsWith(q))||b.n-a.n||a.name.localeCompare(b.name))
-  .map(vRow)}),v=>{venue.value=v;const k=M.V.get(key(v)),c=k&&k.city||vTown.get(key(v))||'';if(c)city.value=c;(c?sup:city).focus()},false,ph);
-const hideOpts=()=>{hideA();hideS();hideV()};
+  .map(vRow)}),v=>{venue.value=v;const k=M.V.get(key(v)),c=k&&k.city||vTown.get(key(v))||'';if(c){city.value=c;cityAuto=c}else unfill();(c?sup:city).focus()},false,ph);
+venue.addEventListener('input',unfill);
+/* towns: the ones already used, then UK cities and the larger towns with venues. Anything else can still be typed */
+const TOWNS='Aberdeen,Bangor,Barnsley,Bath,Bedford,Belfast,Birmingham,Blackburn,Blackpool,Bolton,Bournemouth,Bradford,Brighton,Bristol,Cambridge,Canterbury,Cardiff,Carlisle,Chelmsford,Cheltenham,Chester,Chichester,Colchester,Coventry,Derby,Derry,Doncaster,Dublin,Dundee,Dunfermline,Durham,Edinburgh,Exeter,Gateshead,Glasgow,Gloucester,Grimsby,Guildford,Halifax,Harrogate,Hastings,Hereford,Huddersfield,Hull,Inverness,Ipswich,Lancaster,Leeds,Leicester,Lichfield,Lincoln,Lisburn,Liverpool,Llandudno,London,Luton,Manchester,Margate,Middlesbrough,Milton Keynes,Newcastle,Newport,Newry,Northampton,Norwich,Nottingham,Oldham,Oxford,Perth,Peterborough,Plymouth,Portsmouth,Preston,Reading,Rochdale,Rotherham,Salford,Salisbury,Scarborough,Sheffield,Southampton,Southend-on-Sea,Southport,St Albans,Stirling,Stockport,Stockton-on-Tees,Stoke-on-Trent,Sunderland,Swansea,Swindon,Telford,Torquay,Truro,Wakefield,Warrington,Watford,Wigan,Winchester,Wolverhampton,Worcester,Wrexham,York'.split(',');
+const hideC=combo(city,$('cityOpts'),'town',q=>{
+  const mine=[...new Set(gigs.map(g=>String(g.city||'').trim()).filter(Boolean))].sort(),have=new Set();
+  const all=[...mine,...TOWNS].filter(n=>{const k=key(n);if(have.has(k))return false;have.add(k);return true});
+  const hit=all.filter(n=>{const k=key(n);return k.startsWith(q)||k.includes(' '+q)||k.includes('-'+q)});
+  return {exact:have.has(q),list:(q?[...hit.filter(n=>key(n).startsWith(q)),...hit.filter(n=>!key(n).startsWith(q))]:mine).map(n=>({v:n,sub:''}))};
+},v=>{city.value=v;cityAuto='';sup.focus()},false,{cache:new Map(),min:Infinity});
+const hideOpts=()=>{hideA();hideS();hideV();hideC()};
 function drawChips(){chips.innerHTML=sups.map((s,i)=>`<button type="button" data-i="${i}" aria-label="Remove ${esc(s)}">${esc(s)}</button>`).join('')}
 function addSup(v){
   const k=key(v),a=M.A.get(k);if(!k)return;
@@ -575,7 +583,7 @@ function readDate(){
   return {date:d,approx:m?'month':'year',time:''};
 }
 function openForm(mode,g){
-  f.reset();editId=g?g.id:null;fMode=mode;sups=g&&!g.wish?[...g.support]:[];drawChips();
+  f.reset();cityAuto='';editId=g?g.id:null;fMode=mode;sups=g&&!g.wish?[...g.support]:[];drawChips();
   f.kind.value=mode==='book'?'gig':g?(g.wish?'wish':'gig'):mode==='wish'?'wish':'gig';
   if(g){
     artist.value=g.artist||'';notes.value=g.notes||'';
@@ -616,7 +624,7 @@ f.addEventListener('submit',e=>{
     const dt=readDate();if(!dt){(unsure.checked?ayear:date).focus();return toast(unsure.checked?'Add your best guess at the year':'Pick the date first')}
     if(sup.value.trim()){addSup(sup.value);sup.value=''}
     const v=M.V.get(key(venue.value));
-    const d={artist:name,wish:false,...dt,venue:v?v.name:venue.value.trim().replace(/\s+/g,' '),city:city.value.trim(),support:sups.filter(s=>key(s)!==key(name)),notes:notes.value.trim()};
+    const d={artist:name,wish:false,...dt,venue:v?v.name:venue.value.trim().replace(/\s+/g,' '),city:city.value.trim()||(v&&v.city)||vTown.get(key(venue.value))||'',support:sups.filter(s=>key(s)!==key(name)),notes:notes.value.trim()};
     const open=a&&a.wish&&(!cur||a.wish.id!==cur.id)?a.wish:null;
     if(cur){
       const tick=cur.wish||!!open;
