@@ -236,6 +236,7 @@ footer button:hover{background:none;color:var(--text)}
     <main id="list"></main>
     <footer>
       <span id="status"></span>
+      <button type="button" id="notify" hidden>Turn on concert day notifications</button>
       <button type="button" id="share">Copy a setup link for another device</button>
       <button type="button" id="backup">Download a backup</button>
       <button type="button" id="signout">Disconnect this device</button>
@@ -246,7 +247,7 @@ footer button:hover{background:none;color:var(--text)}
 
 <script>
 {
-const CFG={owner:'AJL21715',repo:'concert-log-data',path:'gigs.json'};
+const CFG={owner:'AJL21715',repo:'concert-log-data',path:'gigs.json',push:'BBPz2ehYK7kNcvoGe1FjKdTc3TsPsOqleB2QSF2sXIDzBYp7tmKpHvPn73PlGowNIqCfFYDiZeiNxBa46YNW7yI'};
 const API='https://api.github.com/repos/'+CFG.owner+'/'+CFG.repo+'/contents/'+CFG.path;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -648,11 +649,48 @@ $('keyLink').href='https://github.com/settings/personal-access-tokens/new?name=C
 $('keyForm').addEventListener('submit',async e=>{
   e.preventDefault();const old=token,msg=$('keyMsg');token=$('key').value.trim();
   $('keyBtn').disabled=true;msg.textContent='Checking with GitHub';
-  try{await pull();ls.set('cl.key',token);askKey=false;$('key').value='';msg.textContent='';note('');first=!recs.length;render();sync()}
+  try{await pull();ls.set('cl.key',token);askKey=false;$('key').value='';msg.textContent='';note('');first=!recs.length;render();sync();drawPush()}
   catch(err){
     token=old;
     msg.textContent=err.status===401?'GitHub did not recognise that key. Copy it again and paste the whole thing.':err.status===404||err.status===403?'That key works but cannot reach concert-log-data. Check steps 3 and 4.':err.status?'GitHub answered with an error ('+err.status+'). Try again in a minute.':'Could not reach GitHub. Check your connection and try again.';
   }finally{$('keyBtn').disabled=false}
+});
+/* ---------- concert day notifications: this device registers with the browser's push service and its address is kept in push.json beside the gigs. A scheduled job in the data repo sends the message on the morning of a concert ---------- */
+const PUSH='https://api.github.com/repos/'+CFG.owner+'/'+CFG.repo+'/contents/push.json',pb=$('notify');
+const canPush='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&(location.protocol==='https:'||location.hostname==='localhost');
+const curSub=()=>navigator.serviceWorker.ready.then(r=>r.pushManager.getSubscription());
+async function savePush(add,drop,tk=token){
+  const h={Authorization:'Bearer '+tk,Accept:'application/vnd.github+json','Content-Type':'application/json'};
+  for(let i=0;;i++){
+    const r=await fetch(PUSH,{cache:'no-store',headers:h});if(!r.ok&&r.status!==404)throw fail(r.status);
+    const j=r.ok?await r.json():null;let subs=[];
+    try{const d=j?JSON.parse(dec(j.content||'')):{};if(Array.isArray(d.subs))subs=d.subs}catch(e){}
+    const keep=subs.filter(s=>s&&s.endpoint&&s.endpoint!==drop),had=add&&keep.some(s=>s.endpoint===add.endpoint);
+    if(add&&!had)keep.push({endpoint:add.endpoint,keys:add.keys,added:now()});
+    if(keep.length===subs.length&&(!add||had))return;
+    const w=await fetch(PUSH,{method:'PUT',headers:h,body:JSON.stringify({message:'Update notification devices',content:enc(JSON.stringify({subs:keep},null,1)+'\n'),sha:j?j.sha:undefined})});
+    if(w.ok)return;
+    if((w.status!==409&&w.status!==422)||i>=3)throw fail(w.status);
+  }
+}
+async function drawPush(){
+  pb.hidden=!canPush||!token;if(pb.hidden)return;
+  const s=await curSub().catch(()=>null),on=!!s&&Notification.permission==='granted';
+  pb.dataset.on=on?'1':'';pb.textContent=on?'Turn off concert day notifications':'Turn on concert day notifications';
+  if(on&&ls.get('cl.push')!==s.endpoint){try{await savePush(s.toJSON(),ls.get('cl.push'));ls.set('cl.push',s.endpoint)}catch(e){}}
+}
+pb.addEventListener('click',async()=>{
+  pb.disabled=true;
+  try{
+    const cur=await curSub();
+    if(pb.dataset.on&&cur){await savePush(null,cur.endpoint);await cur.unsubscribe();ls.del('cl.push');toast('Notifications are off for this device')}
+    else if(await Notification.requestPermission()!=='granted')toast('Notifications are blocked. Allow them for this site in your browser settings, then try again');
+    else{
+      const reg=await navigator.serviceWorker.ready,s=cur||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(CFG.push.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))});
+      await savePush(s.toJSON(),ls.get('cl.push'));ls.set('cl.push',s.endpoint);toast('Notifications are on. You will get one on the morning of each concert');
+    }
+  }catch(e){toast(navigator.onLine===false?'You are offline. Try again when you are back online':'Could not change notifications. Try again')}
+  finally{pb.disabled=false;drawPush()}
 });
 $('share').addEventListener('click',async()=>{
   const url=location.origin+location.pathname+'#key='+encodeURIComponent(token);
@@ -665,7 +703,7 @@ $('backup').addEventListener('click',()=>{
 });
 $('signout').addEventListener('click',e=>{
   const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove the key and gigs from this device';return}
-  b.dataset.sure='';b.textContent='Disconnect this device';ls.del('cl.key');ls.del('cl.data');ls.del('cl.img');imgs={};token='';recs=[];sha=null;askKey=false;closeForm();build();render();
+  b.dataset.sure='';b.textContent='Disconnect this device';if(canPush){const tk=token;curSub().then(s=>s&&savePush(null,s.endpoint,tk).catch(()=>{}).then(()=>s.unsubscribe())).catch(()=>{})}ls.del('cl.push');pb.hidden=true;ls.del('cl.key');ls.del('cl.data');ls.del('cl.img');imgs={};token='';recs=[];sha=null;askKey=false;closeForm();build();render();
 });
 
 window.addEventListener('hashchange',render);
@@ -673,7 +711,7 @@ window.addEventListener('online',sync);
 const tick=()=>{if(stamp()!==M.n&&(today()!==M.t||M.up.some(g=>g.date===M.t&&!g.approx))){build();render()}};
 setInterval(()=>{if(document.visibilityState==='visible')tick()},10000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();sync()}});
-build();render();sync();
+build();render();sync();drawPush();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
