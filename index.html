@@ -115,19 +115,18 @@ h2 span{font:400 13px Inter,system-ui,sans-serif;color:var(--mute)}
 .field label i{font-style:normal;color:var(--mute);margin-left:4px}
 .field label i::before{content:"\00b7\00a0"}
 .field input,.field select{font:500 16px Inter,system-ui,sans-serif;width:100%;height:52px;padding:0 16px;border:1px solid var(--edge);border-radius:12px;background:var(--surface);color:var(--text);outline:none}
-.field input[type=date]{-webkit-appearance:none;appearance:none;display:block;text-align:left}
+.field input[type=date],.field input[type=time]{-webkit-appearance:none;appearance:none;display:block;text-align:left}
 .field input::-webkit-date-and-time-value{text-align:left}
 .field input::placeholder{color:#9093A3;font-weight:400}
 .field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--ring)}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:12px}
 #gigFields{display:grid;gap:18px}
-#exactF{grid-column:1/-1}
 .check{grid-column:1/-1;display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:14.5px;font-weight:500;cursor:pointer}
 .check input{-webkit-appearance:none;appearance:none;flex:none;width:46px;height:28px;margin:0;border-radius:999px;cursor:pointer;background:radial-gradient(circle at 14px 50%,var(--mute) 0 11px,transparent 11.5px),var(--edge)}
 .check input:checked{background:radial-gradient(circle at 32px 50%,var(--ink) 0 11px,transparent 11.5px),var(--accent)}
 .opts{position:absolute;z-index:5;top:100%;left:0;right:0;margin:6px 0 0;padding:4px;list-style:none;background:var(--pop);border:1px solid var(--edge);border-radius:14px;max-height:280px;overflow-y:auto;box-shadow:0 16px 32px rgba(0,0,0,.5)}
 .opts li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;padding:6px 12px;border-radius:10px;cursor:pointer;font-size:15px;font-weight:500;overflow-wrap:anywhere}
-.opts li span{font-size:13px;font-weight:400;color:var(--mute);white-space:nowrap}
+#venOpts{right:auto;width:min(calc(200% + 12px),calc(100vw - 40px))}
 .opts li:hover,.opts li.on{background:var(--hi)}
 .opts li.new{color:var(--soft);border-top:1px solid var(--line);border-radius:0 0 10px 10px;margin-top:4px}
 .opts li.new:first-child{border-top:0;border-radius:10px;margin-top:0}
@@ -137,7 +136,8 @@ h2 span{font:400 13px Inter,system-ui,sans-serif;color:var(--mute)}
 .av{flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;background:#23252F;display:grid;place-items:center;font:600 15px var(--head);color:var(--mute)}
 .av img{display:block;width:100%;height:100%;object-fit:cover}
 .nm{display:grid;gap:1px}
-.nm small{font-size:12.5px;font-weight:500;color:var(--accent)}
+.nm small{font-size:12.5px;font-weight:400;color:var(--mute)}
+.nm small b{font-weight:500;color:var(--accent)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips:empty{display:none}
 .chips button{min-height:36px;padding:0 10px 0 14px;border:0;font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px;background:#23252F;color:var(--text)}
@@ -207,6 +207,7 @@ footer button:hover{background:none;color:var(--text)}
       <div id="gigFields">
         <div class="row">
           <div class="field" id="exactF"><label for="date">Date</label><input id="date" type="date"></div>
+          <div class="field" id="timeF"><label for="time">Start time</label><input id="time" type="time" value="19:00"></div>
           <div class="field" id="monthF" hidden><label for="amonth">Roughly which month</label><select id="amonth"><option value="">Not sure</option><option value="01">January</option><option value="02">February</option><option value="03">March</option><option value="04">April</option><option value="05">May</option><option value="06">June</option><option value="07">July</option><option value="08">August</option><option value="09">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></div>
           <div class="field" id="yearF" hidden><label for="ayear">Year, best guess</label><input id="ayear" type="number" inputmode="numeric" min="1950" max="2100" placeholder="2019"></div>
             <label class="check"><input type="checkbox" id="unsure">Not sure of the exact date</label>
@@ -260,9 +261,15 @@ const pad=n=>String(n).padStart(2,'0');
 const CHEV='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const now=()=>new Date().toISOString();
+/* a gig counts as upcoming until its start time, 19:00 unless one was set. A guessed date has no time and counts from the start of its day */
+const T0='19:00',okTime=s=>/^([01]\d|2[0-3]):[0-5]\d$/.test(s||'');
+const tm=g=>okTime(g.time)?g.time:T0;
+const at=g=>g.date+' '+(g.approx?'00:00':tm(g));
+const stamp=()=>{const d=new Date();return today()+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const left=g=>{const t=tm(g),n=Math.max(1,Math.ceil((new Date(+g.date.slice(0,4),+g.date.slice(5,7)-1,+g.date.slice(8),+t.slice(0,2),+t.slice(3))-Date.now())/6e4)),h=Math.floor(n/60),m=n%60;return (h?h+'h':'')+(h&&m?' ':'')+(m||!h?m+'m':'')};
 const uid=()=>window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const f=$('f'),list=$('list'),artist=$('artist'),date=$('date'),venue=$('venue'),city=$('city'),notes=$('notes'),del=$('del'),save=$('save'),unsure=$('unsure'),amonth=$('amonth'),ayear=$('ayear');
+const f=$('f'),list=$('list'),artist=$('artist'),date=$('date'),venue=$('venue'),city=$('city'),notes=$('notes'),del=$('del'),save=$('save'),unsure=$('unsure'),amonth=$('amonth'),ayear=$('ayear'),time=$('time');
 
 /* ---------- data: kept on this device, mirrored to one JSON file in a private GitHub repo ---------- */
 let token=ls.get('cl.key')||'',recs=[],sha=null,syncing=false,again=false,first=false,gigs=[];
@@ -319,11 +326,11 @@ function commit(){recs.sort((x,y)=>x.id<y.id?-1:1);ls.set('cl.data',JSON.stringi
 
 /* ---------- derived view of the data ---------- */
 let editId=null,fMode='new',toastT=0,askKey=false,sups=[],vq='',vdesc=true,vopen=null,lastView=null;
-let M={t:today(),A:new Map(),V:new Map(),dated:[],up:[],seen:[],wishes:[]};
+let M={t:today(),n:stamp(),A:new Map(),V:new Map(),dated:[],up:[],seen:[],wishes:[]};
 const place=g=>{const v=String(g.venue||'').trim(),c=String(g.city||'').trim();return v&&c&&!key(v).includes(key(c))?v+', '+c:v||c};
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function build(){
-  const t=today(),A=new Map(),V=new Map(),dated=[],wishes=[];
+  const t=today(),n=stamp(),past=g=>at(g)<=n,A=new Map(),V=new Map(),dated=[],wishes=[];
   const reg=n=>{const k=key(n);if(!k)return null;if(!A.has(k))A.set(k,{k,name:String(n).trim().replace(/\s+/g,' '),seen:0,head:0,sup:0,last:null,next:null,wish:null,all:[]});return A.get(k)};
   gigs=recs.filter(r=>r&&!r.deleted).map(r=>({...r})).sort((a,b)=>String(a.added||'')<String(b.added||'')?-1:1);
   for(const g of gigs){
@@ -331,20 +338,20 @@ function build(){
     if(!reg(g.artist))continue;
     g.wish=!okDate(g.date);(g.wish?wishes:dated).push(g);
   }
-  dated.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  dated.sort((a,b)=>at(a)<at(b)?-1:at(a)>at(b)?1:0);
   for(const g of dated){
     const done=new Set();
     for(const [n,role] of [[g.artist,'head'],...g.support.map(s=>[s,'sup'])]){
       const a=reg(n);if(!a||done.has(a.k))continue;done.add(a.k);
       a.all.push({g,role});if(role==='head')g.nth=a.all.length;
-      if(g.date<=t){a.seen++;a[role]++;a.last={g,role}}else if(!a.next)a.next=g;
+      if(past(g)){a.seen++;a[role]++;a.last={g,role}}else if(!a.next)a.next=g;
     }
     const vk=key(g.venue);
-    if(vk){const v=V.get(vk)||{k:vk,name:String(g.venue).trim(),city:'',n:0,seen:0,gigs:[]};v.n++;v.gigs.push(g);if(g.date<=t)v.seen++;if(g.city)v.city=String(g.city).trim();V.set(vk,v)}
+    if(vk){const v=V.get(vk)||{k:vk,name:String(g.venue).trim(),city:'',n:0,seen:0,gigs:[]};v.n++;v.gigs.push(g);if(past(g))v.seen++;if(g.city)v.city=String(g.city).trim();V.set(vk,v)}
   }
   for(const g of wishes)A.get(key(g.artist)).wish=g;
   wishes.sort((a,b)=>String(a.artist).localeCompare(String(b.artist)));
-  M={t,A,V,dated,wishes,up:dated.filter(g=>g.date>t),seen:dated.filter(g=>g.date<=t)};
+  M={t,n,A,V,dated,wishes,up:dated.filter(g=>!past(g)),seen:dated.filter(past)};
   $('cities').replaceChildren(...[...new Set(gigs.map(g=>String(g.city||'').trim()).filter(Boolean))].sort().map(v=>new Option(v,v)));
 }
 
@@ -352,9 +359,9 @@ const view=()=>({'#bucket-list':'bucket','#artists':'artists','#stadiums':'venue
 const empty=(h,p,btn,mode)=>`<div class="empty"><h2>${h}</h2><p>${p}</p><button class="go" type="button" data-add="${mode||'new'}">${btn}</button></div>`;
 
 function ticket(g,cls,bare){
-  const up=g.date>M.t,days=Math.round((Date.parse(g.date)-Date.parse(M.t))/864e5),where=bare?'':place(g);
+  const up=at(g)>M.n,days=Math.round((Date.parse(g.date)-Date.parse(M.t))/864e5),where=bare?'':place(g);
   const nth=up?`Will be your ${ord(g.nth)} time`:g.nth===1?'First time seeing them':`${ord(g.nth)} time seeing them`;
-  const chip=up&&!g.approx?`<span class="chip">${days===1?'Tomorrow':'In '+days+' days'}</span>`:'';
+  const chip=up&&!g.approx?`<span class="chip">${days<1?'In '+left(g):days===1?'Tomorrow':'In '+days+' days'}</span>`:'';
   const stub=g.approx?`<b>~</b><span>${esc(g.approx==='year'?g.date.slice(0,4):my(g.date))}</span>`:`<b>${+g.date.slice(8)}</b><span>${esc(my(g.date))}</span>`;
   return `<div class="tk${up?' up':''}${cls?' '+cls:''}"><span class="stub">${stub}</span>
 <span class="body"><strong>${esc(g.artist)}</strong>${where?`<span class="where">${esc(where)}</span>`:''}${g.support.length?`<span class="with">With ${esc(g.support.join(', '))}</span>`:''}${g.notes?`<span class="notes">${esc(g.notes)}</span>`:''}
@@ -408,10 +415,10 @@ function render(){
   $('nSeen').textContent=M.seen.length;$('nArt').textContent=[...M.A.values()].filter(a=>a.seen).length;$('nWish').textContent=M.wishes.length;
   $('addBtn').textContent=v==='bucket'?'Add to the bucket list':'Add a gig';
   $('vbar').hidden=v!=='venues'||first||![...M.V.values()].some(x=>x.seen);list.classList.toggle('anim',v!==lastView);lastView=v;
-  const nx=first?null:M.dated.find(g=>g.date>=M.t),nb=$('next');
+  const nx=first?null:M.up[0],nb=$('next');
   if(nx){
     const d=Math.round((Date.parse(nx.date)-Date.parse(M.t))/864e5),p=place(nx),day=nx.approx?'':new Date(+nx.date.slice(0,4),+nx.date.slice(5,7)-1,+nx.date.slice(8)).toLocaleDateString('en-GB',{weekday:'long'})+' ';
-    nb.innerHTML=`<div class="nt"><span class="nl">Next concert</span><span class="nc">${nx.approx?'Date is a guess':d===0?'Today':d===1?'Tomorrow':d+' days to go'}</span></div><strong>${esc(nx.artist)}</strong><span class="nw">${esc(day+cap(when(nx)))}${p?' · '+esc(p):''}</span><span class="ns">${nx.support.length?'With '+esc(nx.support.join(', ')):'No support acts added yet'}</span>`;
+    nb.innerHTML=`<div class="nt"><span class="nl">Next concert</span><span class="nc">${nx.approx?'Date is a guess':d<1?left(nx)+' to go':d===1?'Tomorrow':d+' days to go'}</span></div><strong>${esc(nx.artist)}</strong><span class="nw">${esc(day+cap(when(nx)))}${nx.approx?'':', '+tm(nx)}${p?' · '+esc(p):''}</span><span class="ns">${nx.support.length?'With '+esc(nx.support.join(', ')):'No support acts added yet'}</span>`;
   }
   nb.hidden=!nx;
   list.innerHTML=first?'<p class="load">Loading your gigs</p>':views[v]();
@@ -450,30 +457,57 @@ function fillPics(ul){
 }
 const pic=n=>{const u=imgs[key(n)];return u?`<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">`:esc(String(n).trim().charAt(0).toUpperCase())};
 
+/* ---------- venue search: Photon, a free place search built on OpenStreetMap. If it does not answer it is left alone for two minutes ---------- */
+const phCache=new Map(),vTown=new Map();let phRest=0;
+const PH='https://photon.komoot.io/api/?limit=8&lang=en&lat=53&lon=-1.8&zoom=6&location_bias_scale=0.4&'+['leisure:stadium','leisure:park','amenity:theatre','amenity:nightclub','amenity:music_venue','amenity:arts_centre','amenity:events_venue','amenity:concert_hall','amenity:exhibition_centre','amenity:conference_centre','amenity:pub','amenity:bar'].map(t=>'osm_tag='+t).join('&')+'&q=';
+function photon(q){
+  if(phCache.has(q))return Promise.resolve(phCache.get(q));
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),4000),s=x=>String(x||'').trim().replace(/\s+/g,' ').replace(/₂/g,'2').slice(0,80);
+  return fetch(PH+encodeURIComponent(q),{signal:ac.signal,credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{
+    const v=(Array.isArray(d&&d.features)?d.features:[]).map(f=>{const p=f&&f.properties||{};return {name:s(p.name),city:s(p.city||p.district||p.county),country:p.countrycode==='GB'?'':s(p.country)}}).filter(p=>p.name);
+    phCache.set(q,v);return v;
+  }).catch(()=>{phRest=Date.now()+120000;return []}).finally(()=>clearTimeout(t));
+}
+/* the same place can be written with or without "The" and with or without its town on the end */
+const vnorm=(n,c)=>{let k=key(n).replace(/₂/g,'2').replace(/[’‘]/g,"'").replace(/^the /,'');const ck=key(c);if(ck&&k.endsWith(' '+ck))k=k.slice(0,-ck.length-1);return k};
+const vRow=v=>({v:v.name,town:v.city,sub:v.seen?'Visited: '+plural(v.seen,'time'):''});
+/* a found place that is already one of the saved venues becomes that venue; one that shares a name with a place in another town gets its town added */
+function venueFound(places){
+  const saved=[...M.V.values()].map(v=>({v,n:vnorm(v.name,v.city),c:key(v.city)})),out=[],done=new Set();
+  for(const p of places){
+    const n=vnorm(p.name,p.city),c=key(p.city),hit=saved.find(x=>x.n===n&&(!x.c||!c||x.c===c));
+    if(hit){if(!done.has(hit.v.k)){done.add(hit.v.k);const r=vRow(hit.v);out.push({name:r.v,town:r.town,sub:r.sub})}continue}
+    const clash=c&&!key(p.name).endsWith(' '+c)&&(saved.some(x=>x.n===n)||places.some(o=>o!==p&&vnorm(o.name,o.city)===n&&key(o.city)!==c));
+    const name=clash?p.name+' '+p.city:p.name,k=key(name);
+    if(done.has(k)||M.V.has(k))continue;done.add(k);vTown.set(k,p.city);
+    out.push({name,town:[p.city,p.country].filter(Boolean).join(', '),sub:''});
+  }
+  return out;
+}
+
 /* ---------- dropdowns: artist, support acts, venue ---------- */
 const sup=$('sup'),chips=$('chips');
-function combo(input,ul,noun,items,onPick,enterAdds,remote){
+function combo(input,ul,noun,items,onPick,enterAdds,src){
   let seq=0,timer=0;
   const clean=()=>input.value.trim().replace(/\s+/g,' ');
   const hide=()=>{seq++;clearTimeout(timer);ul.hidden=true;input.setAttribute('aria-expanded','false')};
   const draw=(raw,q,r,found,wait)=>{
     const on=ul.querySelector('.on'),keep=on?on.dataset.v:null,have=new Set(r.list.map(o=>key(o.v)));
-    const extra=(found||[]).filter(a=>{const k=key(a.name);if(have.has(k)||(r.skip&&r.skip.has(k)))return false;have.add(k);return true});
+    const extra=(found&&src.prep?src.prep(found):found||[]).filter(a=>{const k=key(a.name);if(have.has(k)||(r.skip&&r.skip.has(k)))return false;have.add(k);return true});
     const near=o=>{const k=key(o.v);return k.startsWith(q)||k.includes(' '+q)},exact=r.exact||extra.some(a=>key(a.name)===q);
-    const rows=(extra.length?[...r.list.filter(near).slice(0,6),...extra.map(a=>({v:a.name,sub:''})),...r.list.filter(o=>!near(o))]:r.list).slice(0,12);
-    ul.innerHTML=rows.map(o=>remote?`<li role="option" class="pic" data-v="${esc(o.v)}"><i class="av">${pic(o.v)}</i><div class="nm">${esc(o.v)}${o.sub?`<small>${esc(o.sub)}</small>`:''}</div></li>`
-      :`<li role="option" data-v="${esc(o.v)}">${esc(o.v)}<span>${esc(o.sub)}</span></li>`).join('')+(wait?'<li class="wait" aria-disabled="true">Searching</li>':q&&!exact?`<li role="option" class="new" data-v="${esc(raw)}">Add “${esc(raw)}” as a new ${noun}</li>`:'');
+    const rows=(extra.length?[...r.list.filter(near).slice(0,6),...extra.map(a=>({v:a.name,sub:a.sub||'',town:a.town||''})),...r.list.filter(o=>!near(o))]:r.list).slice(0,12);
+    ul.innerHTML=rows.map(o=>`<li role="option"${src.pics?' class="pic"':''} data-v="${esc(o.v)}">${src.pics?`<i class="av">${pic(o.v)}</i>`:''}<div class="nm">${esc(o.v)}${o.town||o.sub?`<small>${esc(o.town||'')}${o.town&&o.sub?' · ':''}${o.sub?`<b>${esc(o.sub)}</b>`:''}</small>`:''}</div></li>`).join('')+(wait?'<li class="wait" aria-disabled="true">Searching</li>':q&&!exact?`<li role="option" class="new" data-v="${esc(raw)}">Add “${esc(raw)}” as a new ${noun}</li>`:'');
     if(keep)for(const li of ul.children)li.classList.toggle('on',li.dataset.v===keep);
     const only=exact&&ul.children.length===1&&key(ul.children[0].dataset.v)===q;
     ul.hidden=!ul.children.length||only;input.setAttribute('aria-expanded',String(!ul.hidden));
-    if(remote&&!ul.hidden)fillPics(ul);
+    if(src.pics&&!ul.hidden)fillPics(ul);
     return only;
   };
   const show=()=>{
-    const raw=clean(),q=key(raw),r=items(q),me=++seq,hit=remote?dzCache.get(q):null;clearTimeout(timer);
-    const wait=!!remote&&!hit&&!r.exact&&q.length>1&&navigator.onLine!==false;
+    const raw=clean(),q=key(raw),r=items(q),me=++seq,hit=src.cache.get(q);clearTimeout(timer);
+    const wait=!hit&&!r.exact&&q.length>=src.min&&navigator.onLine!==false&&(!src.ok||src.ok());
     draw(raw,q,r,hit,wait);
-    if(wait)timer=setTimeout(()=>deezer(q).then(found=>{if(me===seq&&document.activeElement===input)draw(raw,q,items(q),found,false)}),250);
+    if(wait)timer=setTimeout(()=>src.find(q).then(found=>{if(me===seq&&document.activeElement===input)draw(raw,q,items(q),found,false)}),src.delay);
   };
   input.addEventListener('input',show);
   input.addEventListener('click',()=>{if(ul.hidden)show()});
@@ -495,11 +529,12 @@ function combo(input,ul,noun,items,onPick,enterAdds,remote){
 }
 const artistList=(q,skip)=>({exact:M.A.has(q),skip,list:[...M.A.values()].filter(a=>(!q||a.k.includes(q))&&!(skip&&skip.has(a.k)))
   .sort((a,b)=>(b.k.startsWith(q)-a.k.startsWith(q))||b.seen-a.seen||a.name.localeCompare(b.name))
-  .map(a=>({v:a.name,sub:a.seen?'Seen '+times(a.seen):''}))});
-const hideA=combo(artist,$('opts'),'artist',q=>artistList(q),v=>{artist.value=v;hint();(f.kind.value==='wish'?notes:unsure.checked?ayear:date).focus()},false,true);
-const hideS=combo(sup,$('supOpts'),'artist',q=>artistList(q,new Set([key(artist.value),...sups.map(key)])),v=>{addSup(v);sup.value='';sup.focus()},true,true);
+  .map(a=>({v:a.name,sub:a.seen?'Seen: '+plural(a.seen,'time'):''}))});
+const dz={find:deezer,cache:dzCache,pics:true,min:2,delay:250},ph={find:photon,cache:phCache,min:3,delay:400,ok:()=>Date.now()>phRest,prep:venueFound};
+const hideA=combo(artist,$('opts'),'artist',q=>artistList(q),v=>{artist.value=v;hint();(f.kind.value==='wish'?notes:unsure.checked?ayear:date).focus()},false,dz);
+const hideS=combo(sup,$('supOpts'),'artist',q=>artistList(q,new Set([key(artist.value),...sups.map(key)])),v=>{addSup(v);sup.value='';sup.focus()},true,dz);
 const hideV=combo(venue,$('venOpts'),'venue',q=>({exact:M.V.has(q),list:[...M.V.values()].filter(v=>!q||v.k.includes(q)||key(v.city).includes(q)).sort((a,b)=>(b.k.startsWith(q)-a.k.startsWith(q))||b.n-a.n||a.name.localeCompare(b.name))
-  .map(v=>({v:v.name,sub:(v.city?v.city+', ':'')+plural(v.n,'gig')}))}),v=>{venue.value=v;const k=M.V.get(key(v));if(k&&k.city)city.value=k.city;(k&&k.city?sup:city).focus()});
+  .map(vRow)}),v=>{venue.value=v;const k=M.V.get(key(v)),c=k&&k.city||vTown.get(key(v))||'';if(c)city.value=c;(c?sup:city).focus()},false,ph);
 const hideOpts=()=>{hideA();hideS();hideV()};
 function drawChips(){chips.innerHTML=sups.map((s,i)=>`<button type="button" data-i="${i}" aria-label="Remove ${esc(s)}">${esc(s)}</button>`).join('')}
 function addSup(v){
@@ -516,11 +551,11 @@ function hint(){
     const open=a.wish&&(a.wish.id!==editId||fMode==='book');
     if(w)s=a.wish&&a.wish.id!==editId?a.name+' is already on your bucket list.':'';
     else if(open)s='Saving this ticks '+a.name+' off your bucket list.';
-    const all=a.all.filter(x=>x.g.id!==editId).reverse(),past=all.filter(x=>x.g.date<=M.t),nh=past.filter(x=>x.role==='head').length,ns=past.length-nh,n=past.length;
+    const all=a.all.filter(x=>x.g.id!==editId).reverse(),past=all.filter(x=>at(x.g)<=M.n),nh=past.filter(x=>x.role==='head').length,ns=past.length-nh,n=past.length;
     if(all.length){
       const how=!ns?(n>1?'headlining every time':'as the headliner'):!nh?(n>1?'as a support act every time':'as a support act'):nh+' headlining, '+ns+' as support';
       html=`<b>${n?'You have seen '+esc(a.name)+' '+times(n)+', '+how+'.':'You have not seen '+esc(a.name)+' yet, but they are booked.'}</b><ul>`+all.slice(0,6).map(x=>{const p=place(x.g);
-        return `<li>${esc(cap(when(x.g)))}${p?', '+esc(p):''}. ${x.role==='head'?'Headlining':'Supporting '+esc(x.g.artist)}${x.g.date>M.t?' (booked)':''}</li>`}).join('')+(all.length>6?`<li>and ${all.length-6} more</li>`:'')+'</ul>';
+        return `<li>${esc(cap(when(x.g)))}${p?', '+esc(p):''}. ${x.role==='head'?'Headlining':'Supporting '+esc(x.g.artist)}${at(x.g)>M.n?' (booked)':''}</li>`}).join('')+(all.length>6?`<li>and ${all.length-6} more</li>`:'')+'</ul>';
     }
   }
   $('hint').textContent=s;h.innerHTML=html;h.hidden=!html;
@@ -529,15 +564,15 @@ function hint(){
 /* ---------- add and edit form ---------- */
 function syncKind(){
   const w=f.kind.value==='wish',u=unsure.checked;
-  $('gigFields').hidden=w;$('exactF').hidden=u;$('monthF').hidden=!u;$('yearF').hidden=!u;
+  $('gigFields').hidden=w;$('exactF').hidden=u;$('timeF').hidden=u;$('monthF').hidden=!u;$('yearF').hidden=!u;
   date.required=!w&&!u;ayear.required=!w&&u;save.textContent=w?'Save to bucket list':'Save gig';hint();
 }
 function readDate(){
-  if(!unsure.checked)return okDate(date.value)?{date:date.value,approx:''}:null;
+  if(!unsure.checked)return okDate(date.value)?{date:date.value,approx:'',time:okTime(time.value)?time.value:T0}:null;
   const y=Math.round(+ayear.value),m=amonth.value,t=today();if(!(y>=1900&&y<=2100))return null;
   let d=m?y+'-'+m+'-15':y+'-07-01';const start=m?y+'-'+m+'-01':y+'-01-01';
   if(d>t&&start<=t)d=t;
-  return {date:d,approx:m?'month':'year'};
+  return {date:d,approx:m?'month':'year',time:''};
 }
 function openForm(mode,g){
   f.reset();editId=g?g.id:null;fMode=mode;sups=g&&!g.wish?[...g.support]:[];drawChips();
@@ -545,7 +580,7 @@ function openForm(mode,g){
   if(g){
     artist.value=g.artist||'';notes.value=g.notes||'';
     if(!g.wish){venue.value=g.venue||'';city.value=g.city||'';
-      if(g.approx){unsure.checked=true;ayear.value=g.date.slice(0,4);amonth.value=g.approx==='month'?g.date.slice(5,7):''}else date.value=g.date}
+      if(g.approx){unsure.checked=true;ayear.value=g.date.slice(0,4);amonth.value=g.approx==='month'?g.date.slice(5,7):''}else{date.value=g.date;time.value=tm(g)}}
   }
   $('fTitle').textContent=mode==='book'?'Booked it':mode==='edit'?'Edit entry':mode==='wish'?'Add to the bucket list':'Add a gig';
   del.hidden=mode!=='edit';del.textContent='Delete';del.dataset.sure='';
@@ -575,7 +610,7 @@ f.addEventListener('submit',e=>{
   const name=cur&&key(cur.artist)===key(raw)?raw:a?a.name:raw;let msg='Saved';
   if(w){
     if(a&&a.wish&&a.wish.id!==editId)return toast(a.name+' is already on your bucket list');
-    const d={artist:name,wish:true,date:'',approx:'',venue:'',city:'',support:[],notes:notes.value.trim(),fromBucket:false};
+    const d={artist:name,wish:true,date:'',approx:'',time:'',venue:'',city:'',support:[],notes:notes.value.trim(),fromBucket:false};
     if(cur)upsert(cur.id,d);else{upsert(uid(),d);msg=name+' is on the bucket list'}
   }else{
     const dt=readDate();if(!dt){(unsure.checked?ayear:date).focus();return toast(unsure.checked?'Add your best guess at the year':'Pick the date first')}
@@ -624,7 +659,9 @@ $('signout').addEventListener('click',e=>{
 
 window.addEventListener('hashchange',render);
 window.addEventListener('online',sync);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
+const tick=()=>{if(stamp()!==M.n&&(today()!==M.t||M.up.some(g=>g.date===M.t&&!g.approx))){build();render()}};
+setInterval(()=>{if(document.visibilityState==='visible')tick()},10000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();sync()}});
 build();render();sync();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
