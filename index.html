@@ -426,7 +426,7 @@ function render(){
   list.innerHTML=first?'<p class="load">Loading your gigs</p>':views[v]();
 }
 function note(s){$('note').textContent=s;$('note').hidden=!s}
-function toast(s){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},3800)}
+function toast(s,ms){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},ms||3800)}
 function needKey(){askKey=true;render()}
 
 /* ---------- artist search: Deezer's public search, loaded as a script because it does not allow a plain request from a page ---------- */
@@ -675,22 +675,33 @@ async function savePush(add,drop,tk=token){
 }
 async function drawPush(){
   pb.hidden=!canPush||!token;if(pb.hidden)return;
-  const s=await curSub().catch(()=>null),on=!!s&&Notification.permission==='granted';
+  const s=await curSub().catch(()=>null);let on=!!s&&Notification.permission==='granted';
+  /* only counts as on once this device is saved beside the gigs */
+  if(on&&ls.get('cl.push')!==s.endpoint){try{await savePush(s.toJSON(),ls.get('cl.push'));ls.set('cl.push',s.endpoint)}catch(e){on=false}}
   pb.dataset.on=on?'1':'';pb.textContent=on?'Turn off concert day notifications':'Turn on concert day notifications';
-  if(on&&ls.get('cl.push')!==s.endpoint){try{await savePush(s.toJSON(),ls.get('cl.push'));ls.set('cl.push',s.endpoint)}catch(e){}}
 }
+const within=(p,ms,why)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Object.assign(new Error(why),{stall:true})),ms))]);
 pb.addEventListener('click',async()=>{
+  const off=!!pb.dataset.on,say=t=>{pb.textContent=t};
+  /* the permission question has to be asked straight from the tap, before anything else is waited for */
+  const asked=off?null:Promise.resolve().then(()=>Notification.requestPermission());
   pb.disabled=true;
   try{
-    const cur=await curSub();
-    if(pb.dataset.on&&cur){await savePush(null,cur.endpoint);await cur.unsubscribe();ls.del('cl.push');toast('Notifications are off for this device')}
-    else if(await Notification.requestPermission()!=='granted')toast('Notifications are blocked. Allow them for this site in your browser settings, then try again');
+    say('Checking this device…');
+    const reg=await within(navigator.serviceWorker.ready,10000,'The app is still setting itself up. Close it fully, open it again and try once more'),cur=await within(reg.pushManager.getSubscription(),10000,'The phone did not answer. Try again');
+    if(off){if(cur){say('Turning off…');await savePush(null,cur.endpoint);await cur.unsubscribe()}ls.del('cl.push');toast('Notifications are off for this device')}
     else{
-      const reg=await navigator.serviceWorker.ready,s=cur||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(CFG.push.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))});
-      await savePush(s.toJSON(),ls.get('cl.push'));ls.set('cl.push',s.endpoint);toast('Notifications are on. You will get one on the morning of each concert');
+      say('Waiting for you to allow notifications…');
+      if(await within(asked,60000,'The phone never asked. Allow notifications for this app in your phone settings, then try again')!=='granted')toast('Notifications are blocked. Allow them for this app in your phone settings, then try again',9000);
+      else{
+        say('Registering this phone…');
+        const s=cur||await within(reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(CFG.push.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))}),25000,'The phone could not register for notifications. Check it is online and try again');
+        say('Saving…');
+        await savePush(s.toJSON(),ls.get('cl.push'));ls.set('cl.push',s.endpoint);toast('Notifications are on. You will get one on the morning of each concert',6000);
+      }
     }
-  }catch(e){toast(navigator.onLine===false?'You are offline. Try again when you are back online':'Could not change notifications. Try again')}
-  finally{pb.disabled=false;drawPush()}
+  }catch(e){toast(e.stall?e.message:navigator.onLine===false?'You are offline. Try again when you are back online':'Could not change notifications ('+(e.status?'GitHub said '+e.status:e.name||'unknown problem')+')',9000)}
+  finally{pb.disabled=false;pb.textContent=off?'Turn off concert day notifications':'Turn on concert day notifications';drawPush()}
 });
 $('share').addEventListener('click',async()=>{
   const url=location.origin+location.pathname+'#key='+encodeURIComponent(token);
