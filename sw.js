@@ -12,7 +12,7 @@ self.addEventListener('fetch',e=>{
 // Concert day notifications. The message arrives encrypted from the scheduled job in the data repo.
 self.addEventListener('push',e=>{
   let d={};try{d=e.data?e.data.json():{}}catch(x){}
-  e.waitUntil(self.registration.showNotification(String(d.title||'Concert Log'),{body:String(d.body||''),tag:String(d.tag||'concert-log'),icon:'icon-192.png',badge:'badge-96.png'}));
+  e.waitUntil(self.registration.showNotification(String(d.title||'Concert Log'),{body:String(d.body||''),tag:String(d.tag||'concert-log'),icon:/^https:\/\/[^\s"'<>]+$/.test(d.icon||'')?d.icon:'icon-192.png',badge:'badge-96.png'}));
 });
 self.addEventListener('notificationclick',e=>{
   e.notification.close();
