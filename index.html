@@ -31,10 +31,10 @@ h1{margin:0;font-size:clamp(30px,4.4vw,40px);line-height:1.2;font-weight:800;let
 .tally b{font-size:26px;line-height:30px;font-weight:800;color:var(--text)}
 .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;margin-top:16px}
 /* the menu of views: a bar fixed to the bottom of the screen, clear of the phone's home indicator */
-.tabs{position:fixed;z-index:7;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,minmax(0,104px));justify-content:center;padding:7px max(6px,env(safe-area-inset-right,0px)) calc(7px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-left,0px));background:var(--bg);border-top:1px solid var(--line)}
+.tabs{position:fixed;z-index:7;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,minmax(0,96px));justify-content:center;padding:7px max(4px,env(safe-area-inset-right,0px)) calc(7px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));background:var(--bg);border-top:1px solid var(--line)}
 @supports((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){.tabs{background:color-mix(in srgb,var(--bg) 84%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}}
 .tabs a{display:grid;justify-items:center;align-content:center;gap:3px;min-height:50px;border-radius:14px;font-size:11px;line-height:14px;font-weight:500;color:var(--mute);text-decoration:none;white-space:nowrap;-webkit-tap-highlight-color:transparent}
-.tabs i{display:grid;place-items:center;width:54px;height:30px;border-radius:999px}
+.tabs i{display:grid;place-items:center;width:min(54px,100%);height:30px;border-radius:999px}
 .tabs svg{display:block}
 .tabs a:hover{color:var(--text)}
 .tabs a[aria-current]{color:var(--text);font-weight:600}
@@ -207,6 +207,32 @@ h2{font-size:17px;line-height:1.3;font-weight:600;margin:0}
 .where{font-size:13px;line-height:18px;color:var(--soft);overflow-wrap:anywhere}
 .with,.notes{font-size:12.5px;line-height:17px;color:var(--mute);overflow-wrap:anywhere}
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12px;line-height:17px;color:var(--mute);margin-top:2px}
+/* For you: acts like the ones in the log that are on tour. One plain, wide, low card each, which opens to show the other dates */
+.rbar{margin:0 0 12px}
+.rbar .field{flex:0 1 300px}
+.rbar select{height:46px;font-size:15px}
+.recs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:10px;align-items:start}
+.rw{border-radius:18px;background:var(--surface);box-shadow:var(--cardsh);overflow:hidden}
+.rc,.rc:hover{display:flex;align-items:center;gap:12px;width:100%;min-height:0;padding:12px 10px 12px 12px;border:0;border-radius:0;background:none;color:var(--text);font:inherit;text-align:left}
+.rp{position:relative;flex:none;display:grid;place-items:center;width:68px;height:68px;border-radius:14px;overflow:hidden;background:var(--tile);color:var(--soft);font:800 22px/1 var(--head)}
+.rp i{font-style:normal}
+.rp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ri{flex:1;display:grid;gap:1px}
+.ri strong{font-family:var(--head);font-size:17.5px;line-height:22px;font-weight:700;overflow-wrap:anywhere}
+.rg{font-size:12px;line-height:16px;font-weight:500;color:var(--mute)}
+.rv{font-size:14px;line-height:19px;font-weight:600;color:var(--text);overflow-wrap:anywhere}
+.ri .rv{margin-top:4px}
+.rd{font-size:13px;line-height:18px;font-weight:400;color:var(--soft)}
+.rm{flex:none;display:flex;align-items:center;gap:3px;color:var(--mute);font-size:12.5px;font-weight:600}
+.rw.open .rm svg{transform:rotate(180deg)}
+.rl{padding:0 12px 14px;border-top:1px solid var(--line)}
+.rwhy{margin:12px 2px 4px;font-size:12.5px;line-height:18px;color:var(--mute)}
+.rl ul{list-style:none;margin:0;padding:0}
+.rl li>*{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:9px 2px;border-top:1px solid var(--line);color:var(--mute);text-decoration:none}
+.rl li:first-child>*{border-top:0}
+.rl li span{display:grid;gap:1px}
+.ract{margin-top:12px}
+.ract .btn,.ract button{min-height:46px;font-size:14px}
 /* the bucket list: one card for each act still to see, its picture down the left side */
 .wishes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
 .wish{display:flex;align-items:stretch;border-radius:20px;background:var(--surface);box-shadow:var(--cardsh);overflow:hidden}
@@ -360,13 +386,14 @@ footer>span{min-height:28px;display:flex;align-items:center}
 footer>button{border:0;border-radius:4px;min-height:36px;padding:0;font-size:13px;line-height:1.3;font-weight:500;color:var(--soft);text-decoration:underline;text-underline-offset:3px;text-align:left}
 footer>button:hover{background:none;color:var(--text)}
 #toast{color:var(--ink);position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(var(--nav) + 16px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--btn);font-size:14px;font-weight:600;padding:12px 18px;border-radius:999px;text-align:center;box-shadow:0 10px 28px var(--shadow)}
+@media(max-width:400px){.tabs a{font-size:10.5px;letter-spacing:-.01em}.rp{width:58px;height:58px}.rc,.rc:hover{gap:10px}}
 @media(max-width:600px){.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
 .bar{margin-top:0}
 /* the add button is a small pill level with the title, and stays in the top right corner as the page scrolls */
 #addBtn{position:fixed;z-index:8;top:calc(clamp(24px,4vw,44px) + env(safe-area-inset-top,0px) - 2px);right:max(16px,env(safe-area-inset-right,0px));flex:none;gap:7px;min-height:40px;padding:0 15px 0 13px;font-size:13.5px;box-shadow:0 6px 20px var(--shadow)}
 #addBtn::before{width:12px;height:12px}}
 @media(min-width:700px){.months{grid-template-columns:repeat(6,minmax(0,1fr))}}
-@media(prefers-reduced-motion:no-preference){.anim .tk,.anim .wish,.anim .bw,.anim .mo,.anim .ps{animation:in .25s ease-out both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+@media(prefers-reduced-motion:no-preference){.anim .tk,.anim .wish,.anim .rw,.anim .bw,.anim .mo,.anim .ps{animation:in .25s ease-out both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style>
 </head>
 <body>
@@ -452,7 +479,7 @@ footer>button:hover{background:none;color:var(--text)}
       <button type="button" id="backup">Download a backup</button>
       <button type="button" id="signout">Disconnect this device</button>
     </footer>
-    <nav class="tabs" aria-label="Views"><a href="#gigs"><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h13A1.5 1.5 0 0 1 20 8.5v1.6a2 2 0 0 0 0 3.8v1.6a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 15.5v-1.6a2 2 0 0 0 0-3.8z"/><path d="M14.5 9.5v5"/></svg></i>Gigs</a><a href="#calendar"><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4"/></svg></i>Calendar</a><a href="#bucket-list"><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.8l2.5 5.1 5.6.8-4.05 3.95.95 5.55L12 16.6l-5.01 2.6.96-5.55L3.9 9.7l5.6-.8z"/></svg></i>Bucket list</a><a href="#artists"><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></i>Artists</a><a href="#stadiums"><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="9" rx="8.5" ry="4.2"/><path d="M3.5 9v5.8C3.5 17.1 7.3 19 12 19s8.5-1.9 8.5-4.2V9"/><ellipse cx="12" cy="9" rx="3.8" ry="1.5"/></svg></i>Stadiums</a></nav>
+    <nav class="tabs" aria-label="Views"><a href="#gigs"><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h13A1.5 1.5 0 0 1 20 8.5v1.6a2 2 0 0 0 0 3.8v1.6a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 15.5v-1.6a2 2 0 0 0 0-3.8z"/><path d="M14.5 9.5v5"/></svg></i>Gigs</a><a href="#calendar"><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4"/></svg></i>Calendar</a><a href="#bucket-list"><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.8l2.5 5.1 5.6.8-4.05 3.95.95 5.55L12 16.6l-5.01 2.6.96-5.55L3.9 9.7l5.6-.8z"/></svg></i>Bucket list</a><a href="#for-you"><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4l1.9 5.1L18 11l-5.1 1.9L11 18l-1.9-5.1L4 11l5.1-1.9z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg></i>For you</a><a href="#artists"><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></i>Artists</a><a href="#stadiums"><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="9" rx="8.5" ry="4.2"/><path d="M3.5 9v5.8C3.5 17.1 7.3 19 12 19s8.5-1.9 8.5-4.2V9"/><ellipse cx="12" cy="9" rx="3.8" ry="1.5"/></svg></i>Stadiums</a></nav>
   </div>
 </div>
 <div id="story" class="st" role="dialog" aria-modal="true" aria-label="Your year in gigs" tabindex="-1" hidden></div>
@@ -582,7 +609,7 @@ const gigOpen=()=>{const m=location.hash.match(/^#gig-(.+)$/);if(!m)return null;
 /* a year you went to gigs in has a recap, #recap-2026, and #recap-all is every gig added up */
 const inY=(g,y)=>y==='all'||g.date.slice(0,4)===y,yl=y=>y==='all'?'All time':y;
 const recapYear=()=>{const y=(location.hash.match(/^#recap-(\d{4}|all)$/)||[])[1];return y&&M.seen.some(g=>inY(g,y))?y:''};
-const view=()=>location.hash==='#calendar'||calMonth()?'cal':gigOpen()?'gig':recapYear()?'recap':({'#bucket-list':'bucket','#artists':'artists','#stadiums':'venues'}[location.hash]||'gigs');
+const view=()=>location.hash==='#calendar'||calMonth()?'cal':gigOpen()?'gig':recapYear()?'recap':({'#bucket-list':'bucket','#for-you':'foryou','#artists':'artists','#stadiums':'venues'}[location.hash]||'gigs');
 const months=()=>{const y=+M.t.slice(0,4),m=+M.t.slice(5,7)-1;return Array.from({length:12},(_,i)=>{const d=new Date(y,m+i,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)})};
 const calOpen=()=>{const c=calMonth();return months().includes(c)?c:''};
 const mname=k=>LMON[+k.slice(5)-1]+' '+k.slice(0,4);
@@ -840,6 +867,48 @@ async function warmPics(){
   if(got){saveVpics();warmPics()}
 }
 /*</vp>*/
+/*<radar>*/
+/* Suggestions are worked out once a week by a job in the data repo and saved there as radar.json. The app only reads it:
+   at most once an hour, and the last copy is kept on this device so the page works offline. */
+const RADAR='https://api.github.com/repos/'+CFG.owner+'/'+CFG.repo+'/contents/radar.json';
+let radar=null,radarAt=0,rsort='top',ropen=null;
+try{radar=JSON.parse(ls.get('cl.radar')||'null')}catch(e){radar=null}
+async function pullRadar(){
+  if(!token||Date.now()-radarAt<36e5)return;radarAt=Date.now();
+  try{
+    const r=await fetch(RADAR,{cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
+    if(r.status===404)return;if(!r.ok)throw fail(r.status);
+    const j=await r.json(),d=JSON.parse(dec(j.content||''));
+    if(!d||!Array.isArray(d.acts))return;
+    const txt=JSON.stringify(d);if(txt===JSON.stringify(radar))return;
+    radar=d;ls.set('cl.radar',txt);if(view()==='foryou')render();
+  }catch(e){radarAt=0}
+}
+const DOWN='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+const okUrl=(u,host)=>typeof u==='string'&&/^https:\/\/[^\s"'<>]+$/.test(u)&&(!host||u.startsWith(host))?u:'';
+/* a day as "Wed 8th Nov 2026", and a run of days as "Sat 29th – Sun 30th May 2027" */
+const dlong=(s,full=true)=>{const d=new Date(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8)),n=d.getDate(),o=n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th';
+  return d.toLocaleDateString('en-GB',{weekday:'short'})+' '+n+o+(full?' '+d.toLocaleDateString('en-GB',{month:'short'})+' '+d.getFullYear():'')};
+const okDay=s=>/^\d{4}-\d\d-\d\d$/.test(s||'');
+const dspan=d=>okDay(d.e)&&d.e>d.d?(d.e.slice(0,7)===d.d.slice(0,7)?dlong(d.d,false):dlong(d.d).replace(/ \d{4}$/,''))+' – '+dlong(d.e):dlong(d.d);
+/* the town first, then the venue, without saying the town twice */
+const rplace=d=>{const t=String(d.t||'').trim(),v=String(d.v||'').trim();return t&&v&&!key(v).includes(key(t))?t+', '+v:v||t||'Venue to be confirmed'};
+/* The suggestions still worth showing: dates that have not passed, for acts not yet in the log. Each comes with the
+   date to lead with: the nearest to home, or the first when no home town is saved or no date has a position. */
+function picks(){
+  if(!radar||!Array.isArray(radar.acts))return [];
+  const home=homeRec(),out=[];
+  radar.acts.forEach((a,i)=>{
+    if(!a||typeof a.name!=='string'||!a.name.trim()||M.A.has(key(a.name)))return;
+    const ds=(Array.isArray(a.dates)?a.dates:[]).filter(d=>d&&okDay(d.d)&&d.d>=M.t).sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
+    if(!ds.length)return;
+    const far=d=>home&&isFinite(d.lat)&&isFinite(d.lon)&&d.lat!==null?milesBetween(home,{lat:+d.lat,lon:+d.lon}):null;
+    const near=ds.map(d=>({d,mi:far(d)})).filter(x=>x.mi!==null).sort((x,y)=>x.mi-y.mi)[0];
+    out.push({a,k:key(a.name),i,ds,far,lead:near?near.d:ds[0],mi:near?near.mi:null});
+  });
+  return out;
+}
+/*</radar>*/
 const homeRec=()=>{const r=recs.find(r=>r&&r.id==='settings'&&!r.deleted),h=r&&r.home;return h&&isFinite(h.lat)&&isFinite(h.lon)?h:null};
 const milesBetween=(a,b)=>{const p=Math.PI/180,x=Math.sin((b.lat-a.lat)*p/2)**2+Math.cos(a.lat*p)*Math.cos(b.lat*p)*Math.sin((b.lon-a.lon)*p/2)**2;return 7917.6*Math.asin(Math.sqrt(x))};
 const PLACE='https://photon.komoot.io/api/?limit=5&lang=en&lat=53&lon=-1.8&zoom=6&location_bias_scale=0.4&'+['place:city','place:town','place:village','place:suburb','place:hamlet'].map(t=>'osm_tag='+t).join('&')+'&q=';
@@ -1064,6 +1133,25 @@ ${home&&!homeEdit?`<p class="src">Miles are measured from ${esc(home.name)}. <bu
     if(done.length)h+=`<section class="grp"><h2>Ticked off<span>${done.length}</span></h2><div class="grid">${done.map(g=>ticket(g,'done')).join('')}</div></section>`;
     return h;
   },
+  foryou(){
+    const none=(h,p)=>`<div class="empty"><h2>${h}</h2><p style="margin:0">${p}</p></div>`;
+    if(!radar)return none('Nothing to suggest yet','Once a week the acts in your log are used to find similar acts that are on tour. The first list is on its way.');
+    const all=picks(),home=homeRec(),lim=+radar.near||30,byDay=(x,y)=>x.lead.d<y.lead.d?-1:x.lead.d>y.lead.d?1:x.i-y.i;
+    if(!all.length)return none('No suggestions this week','None of the acts similar to yours have dates listed right now. The list is worked out again every week.');
+    if(!home&&rsort==='near')rsort='top';
+    const rows=rsort==='soon'?(home?all.filter(p=>p.mi!==null&&p.mi<=lim):[...all]).sort(byDay):rsort==='near'?[...all].sort((x,y)=>(x.mi===null)-(y.mi===null)||x.mi-y.mi||x.i-y.i):all;
+    const opt=(v,t)=>`<option value="${v}"${rsort===v?' selected':''}>${t}</option>`;
+    const mi=n=>n===null?'':' · '+(n<1?'under a mile':Math.round(n)+' mi');
+    const extra=d=>(d.sold?' · Sold out':'')+(d.bill?' · '+(d.fest?'At ':'With ')+esc(d.bill):'');
+    const card=p=>{const a=p.a,d=p.lead,open=ropen===p.k,more=p.ds.length-1,img=okUrl(a.img),like=(Array.isArray(a.like)?a.like:[]).filter(n=>typeof n==='string').slice(0,3);
+      const join=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l[l.length-1];
+      const row=x=>{const u=okUrl(x.u,'https://www.ents24.com/'),inner=`<span><b class="rv">${esc(rplace(x))}</b><span class="rd">${esc(dspan(x))}${mi(p.far(x))}${extra(x)}</span></span>${u?OUT:''}`;
+        return `<li>${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${inner}</a>`:`<div>${inner}</div>`}</li>`};
+      const tix=okUrl(d.u,'https://www.ents24.com/')||okUrl(a.url,'https://www.ents24.com/');
+      return `<div class="rw${open?' open':''}"><button type="button" class="rc" data-rec="${esc(p.k)}" aria-expanded="${open}"><span class="rp"><i>${esc(ini(a.name))}</i>${img?`<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span><span class="ri"><strong>${esc(a.name)}</strong>${a.genre?`<span class="rg">${esc(a.genre)}</span>`:''}<b class="rv">${esc(rplace(d))}</b><span class="rd">${esc(dspan(d))}${mi(p.mi)}${extra(d)}</span></span><span class="rm">${more?`<span>+${more}</span>`:''}${DOWN}</span></button>${open?`<div class="rl">${like.length?`<p class="rwhy">Suggested because you like ${esc(join(like))}.</p>`:''}${more?`<ul aria-label="Other dates">${p.ds.filter(x=>x!==d).map(row).join('')}</ul>`:''}<div class="da ract">${tix?`<a class="btn go" href="${esc(tix)}" target="_blank" rel="noopener noreferrer">Tickets${d.t?' for '+esc(d.t):''}${OUT}</a>`:''}<button type="button" data-wish="${esc(a.name)}">Add to bucket list</button></div></div>`:''}</div>`};
+    const made=okDay(radar.made)?dlong(radar.made).replace(/ \d{4}$/,''):'';
+    return `<section class="grp"><h2>For you<span>${plural(all.length,'act')} on tour</span></h2><div class="vbar rbar"><div class="field"><label for="rsort">Show</label><select id="rsort">${opt('top','Top picks for you')}${opt('soon',home?'Playing near me soon':'Playing soonest')}${home?opt('near','Nearest to me first'):''}</select></div></div>${rows.length?`<div class="recs">${rows.map(card).join('')}</div>`:`<p class="load">Nothing within ${lim} miles of home right now. Top picks has ${plural(all.length,'act')} playing further away.</p>`}<p class="src" style="margin-top:14px">Acts similar to the ones in your log, worked out each week. Similar acts come from Deezer and dates from Ents24${made?'. Updated '+esc(made):''}.${home?'':' Add your home town on a recap page to see the date nearest to you.'}</p></section>`;
+  },
   gig(){
     const g=gigOpen(),p=place(g),q=encodeURIComponent(p),listing=g.auto&&/^https:\/\/www\.ents24\.com\/[^\s"'<>]+$/.test(g.auto.url||'')?g.auto.url:'',row=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
     const day=new Date(+g.date.slice(0,4),+g.date.slice(5,7)-1,+g.date.slice(8)).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
@@ -1110,7 +1198,7 @@ ${listing?`<p class="src">The start time and support acts are checked each morni
 };
 
 function render(){
-  const v=view(),href={gigs:'#gigs',gig:'#gigs',recap:'#gigs',cal:'#calendar',bucket:'#bucket-list',artists:'#artists',venues:'#stadiums'}[v],on=!!token;
+  const v=view(),href={gigs:'#gigs',gig:'#gigs',recap:'#gigs',cal:'#calendar',bucket:'#bucket-list',foryou:'#for-you',artists:'#artists',venues:'#stadiums'}[v],on=!!token;
   $('setup').hidden=on&&!askKey;$('app').hidden=!on;
   document.querySelectorAll('.tabs a').forEach(a=>a.getAttribute('href')===href?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   $('nSeen').textContent=M.seen.length;$('nArt').textContent=[...M.A.values()].filter(a=>a.seen).length;$('nWish').textContent=M.wishes.length;
@@ -1123,12 +1211,12 @@ function render(){
   if(nx){
     nb.innerHTML=pass(nx,0,'banner');
   }
-  nb.hidden=!nx||v==='gigs'||v==='gig'||v==='recap'||!!calOpen();
+  nb.hidden=!nx||v==='gigs'||v==='gig'||v==='recap'||v==='foryou'||!!calOpen();
   list.innerHTML=first?'<p class="load">Loading your gigs</p>':views[v]();
   fillArt();
   /* opening a year plays its slideshow. Leaving the recap, by the back button say, closes it */
   if(sty&&(v!=='recap'||sty.y!==recapYear()))storyClose();
-  if(!first){warmFans();warmGeo();warmPics()}
+  if(!first){warmFans();warmGeo();warmPics();pullRadar()}
   if(v==='recap'&&!first){if(entered)playYear(recapYear());else if(sty){storyRefresh();if(!pic0||pic0.y!==sty.y)makePic(sty.y,true)}}
 }
 function note(s){$('note').textContent=s;$('note').hidden=!s}
@@ -1357,6 +1445,8 @@ unsure.addEventListener('change',()=>{syncKind();if(unsure.checked&&!ayear.value
 artist.addEventListener('input',hint);
 $('vq').addEventListener('input',e=>{vq=e.target.value;render()});
 $('vsort').addEventListener('click',e=>{vdesc=!vdesc;e.currentTarget.textContent=vdesc?'Most been to first':'Least been to first';render()});
+/* how the For you page is sorted is only for now: it is never saved, so the page always opens on the top picks */
+list.addEventListener('change',e=>{if(e.target.id!=='rsort')return;rsort=e.target.value;ropen=null;render();const s=$('rsort');if(s)s.focus()});
 list.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.add)return openForm(b.dataset.add);
@@ -1366,6 +1456,8 @@ list.addEventListener('click',e=>{
   if(b.dataset.share)return sharePic();
   if(b.dataset.venue!==undefined){vopen=vopen===b.dataset.venue?null:b.dataset.venue;return render()}
   if(b.dataset.artist!==undefined){aopen=aopen===b.dataset.artist?null:b.dataset.artist;return render()}
+  if(b.dataset.rec!==undefined){ropen=ropen===b.dataset.rec?null:b.dataset.rec;return render()}
+  if(b.dataset.wish){openForm('wish');artist.value=b.dataset.wish;return hint()}
   const g=gigs.find(x=>x.id===(b.dataset.book||b.dataset.id));
   if(g)openForm(b.dataset.book?'book':'edit',g);
 });
@@ -1471,7 +1563,7 @@ $('backup').addEventListener('click',()=>{
 });
 $('signout').addEventListener('click',e=>{
   const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove the key and gigs from this device';return}
-  b.dataset.sure='';b.textContent='Disconnect this device';if(canPush){const tk=token;curSub().then(s=>s&&savePush(null,s.endpoint,tk).catch(()=>{}).then(()=>s.unsubscribe())).catch(()=>{})}ls.del('cl.push');pb.hidden=true;ls.del('cl.key');ls.del('cl.data');ls.del('cl.img');ls.del('cl.vimg');imgs={};token='';recs=[];sha=null;askKey=false;closeForm();build();render();
+  b.dataset.sure='';b.textContent='Disconnect this device';if(canPush){const tk=token;curSub().then(s=>s&&savePush(null,s.endpoint,tk).catch(()=>{}).then(()=>s.unsubscribe())).catch(()=>{})}ls.del('cl.push');pb.hidden=true;ls.del('cl.key');ls.del('cl.data');ls.del('cl.img');ls.del('cl.vimg');ls.del('cl.radar');radar=null;radarAt=0;imgs={};token='';recs=[];sha=null;askKey=false;closeForm();build();render();
 });
 
 /* ---------- appearance: dark unless this device has chosen light. The choice is kept on this device ---------- */
@@ -1486,12 +1578,18 @@ function look(t,keep){
 look(ls.get('cl.theme'));
 document.querySelectorAll('[name=theme]').forEach(r=>r.addEventListener('change',()=>look(r.value,true)));
 
-if(calMonth())history.replaceState(null,'',location.pathname+location.search+'#calendar');
+if(location.hash&&location.hash!=='#gigs')history.replaceState(null,'',location.pathname+location.search+'#gigs');
 window.addEventListener('hashchange',render);
 window.addEventListener('online',sync);
 const tick=()=>{if(stamp()!==M.n&&(today()!==M.t||M.up.some(g=>g.date===M.t&&!g.approx))){build();render()}};
 setInterval(()=>{if(document.visibilityState==='visible')tick()},10000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();sync()}});
+let awayAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState!=='visible'){awayAt=Date.now();return}
+  tick();sync();
+  if(awayAt&&Date.now()-awayAt>18e5&&!document.body.classList.contains('adding')&&!sty){rsort='top';ropen=null;window.scrollTo(0,0);if(location.hash&&location.hash!=='#gigs')location.hash='#gigs';else render()}
+  awayAt=0;
+});
 build();render();sync();drawPush();
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
