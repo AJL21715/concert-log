@@ -182,7 +182,7 @@ button:active{transform:translateY(1px)}
 .lk{display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:0 13px;border:1px solid var(--edge);border-radius:999px;font-size:13px;font-weight:600;color:var(--text);text-decoration:none;white-space:nowrap}
 .lk:hover{background:var(--surface)}
 #addBtn{display:inline-flex;align-items:center;gap:8px}
-#addBtn::before{content:"+";font-size:22px;font-weight:400;line-height:1}
+#addBtn::before{content:"";flex:none;width:13px;height:13px;background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 100% no-repeat}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .note{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:18px 0 0;font-size:14px;color:var(--soft)}
 .load{margin:24px 0 0;color:var(--mute)}
@@ -210,7 +210,7 @@ h2{font-size:17px;line-height:1.3;font-weight:600;margin:0}
 /* the bucket list: one card for each act still to see, its picture down the left side */
 .wishes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
 .wish{display:flex;align-items:stretch;border-radius:20px;background:var(--surface);box-shadow:var(--cardsh);overflow:hidden}
-.wish .art{width:116px;aspect-ratio:auto;min-height:132px;font-size:30px}
+.wish .art{width:clamp(96px,28vw,116px);aspect-ratio:auto;min-height:132px;font-size:30px}
 .wi{flex:1;display:grid;align-content:center;gap:2px;padding:6px 4px 14px 14px}
 .wi .hd{align-items:flex-start}
 .wi strong{padding-top:10px;font-family:var(--head);font-size:19px;line-height:1.2;font-weight:700;overflow-wrap:anywhere}
@@ -219,6 +219,7 @@ h2{font-size:17px;line-height:1.3;font-weight:600;margin:0}
 .wi .bstat.hl{color:var(--accent)}
 .wi .notes{padding-right:10px}
 .wa{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;padding-right:10px}
+.wa .go.sm,.wa .lk{padding:0 11px}
 .chip{flex:none;font-size:12px;line-height:16px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--tile);color:var(--accent);white-space:nowrap}
 .stamp{font-weight:600;color:var(--accent)}
 .stamp::before{content:"\2713\00a0"}
@@ -359,11 +360,11 @@ footer>span{min-height:28px;display:flex;align-items:center}
 footer>button{border:0;border-radius:4px;min-height:36px;padding:0;font-size:13px;line-height:1.3;font-weight:500;color:var(--soft);text-decoration:underline;text-underline-offset:3px;text-align:left}
 footer>button:hover{background:none;color:var(--text)}
 #toast{color:var(--ink);position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(var(--nav) + 16px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--btn);font-size:14px;font-weight:600;padding:12px 18px;border-radius:999px;text-align:center;box-shadow:0 10px 28px var(--shadow)}
-@media(max-width:600px){.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));position:relative}
+@media(max-width:600px){.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
 .bar{margin-top:0}
-/* the add button is a round plus beside the title, so nothing floats over the page. Its words stay for screen readers */
-#addBtn{position:absolute;top:calc(clamp(24px,4vw,44px) + env(safe-area-inset-top,0px) - 4px);right:max(16px,env(safe-area-inset-right,0px));flex:none;justify-content:center;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;font-size:0}
-#addBtn::before{font-size:26px}}
+/* the add button is a small pill level with the title, and stays in the top right corner as the page scrolls */
+#addBtn{position:fixed;z-index:8;top:calc(clamp(24px,4vw,44px) + env(safe-area-inset-top,0px) - 2px);right:max(16px,env(safe-area-inset-right,0px));flex:none;gap:7px;min-height:40px;padding:0 15px 0 13px;font-size:13.5px;box-shadow:0 6px 20px var(--shadow)}
+#addBtn::before{width:12px;height:12px}}
 @media(min-width:700px){.months{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(prefers-reduced-motion:no-preference){.anim .tk,.anim .wish,.anim .bw,.anim .mo,.anim .ps{animation:in .25s ease-out both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style>
@@ -1113,7 +1114,7 @@ function render(){
   $('setup').hidden=on&&!askKey;$('app').hidden=!on;
   document.querySelectorAll('.tabs a').forEach(a=>a.getAttribute('href')===href?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   $('nSeen').textContent=M.seen.length;$('nArt').textContent=[...M.A.values()].filter(a=>a.seen).length;$('nWish').textContent=M.wishes.length;
-  $('addBtn').textContent=v==='bucket'?'Add to the bucket list':'Add a gig';
+  $('addBtn').textContent=v==='bucket'?'Add to list':'Add a gig';
   if(v!=='gig')back=location.hash||'#gigs';
   if((v==='gig'||v==='recap')&&lastView!==v)window.scrollTo(0,0);
   const entered=v!==lastView;
