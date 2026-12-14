@@ -61,6 +61,21 @@ h1{margin:0;font-size:clamp(30px,4.4vw,40px);line-height:1.2;font-weight:800;let
 .ps .ed{margin:0;border-radius:50%;background:rgba(20,22,28,.1);color:var(--pink)}
 .ps .ed:hover{background:rgba(20,22,28,.18);color:var(--pink)}
 .ps :focus-visible{outline-color:var(--pink)}
+/* the three dots in the corner of a pass open the edit form. The arrow at the bottom opens the gig's own page */
+.mr{flex:none;width:44px;height:44px;min-height:0;margin:-9px -12px -9px -8px;padding:0;border:0;border-radius:50%;color:var(--pink);display:grid;place-items:center}
+.ps .mr:hover{background:rgba(20,22,28,.12)}
+/* a gig's own page: the pass, then when and where, a map of the venue and directions */
+.dt{display:grid;gap:12px;max-width:680px}
+.dt .bk{justify-self:start}
+.info{margin:0;padding:2px 16px;border-radius:18px;background:var(--surface);box-shadow:var(--cardsh)}
+.info div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;padding:13px 0;border-top:1px solid var(--line);font-size:14.5px;line-height:21px}
+.info div:first-child{border-top:0}
+.info dt{font-size:13px;color:var(--mute)}
+.info dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.map{display:block;width:100%;height:clamp(220px,62vw,340px);border:0;border-radius:18px;background:var(--surface)}
+.da{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.da button{min-height:50px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:50px;padding:0 18px;border-radius:999px;font:600 15px/1 Inter,system-ui,sans-serif;text-decoration:none}
 button{font:600 15px/1 Inter,system-ui,sans-serif;cursor:pointer;border-radius:999px;min-height:44px;padding:0 18px;border:1px solid var(--edge);background:none;color:var(--text)}
 button:hover{background:var(--surface)}
 button:active{transform:translateY(1px)}
@@ -283,7 +298,7 @@ footer>button:hover{background:none;color:var(--text)}
       <div id="gigFields">
         <div class="row">
           <div class="field" id="exactF"><label for="date">Date</label><input id="date" type="date"></div>
-          <div class="field" id="timeF"><label for="time">Start time</label><input id="time" type="time" value="19:00"></div>
+          <div class="field" id="timeF"><label for="time">Start time<i>if you know it</i></label><input id="time" type="time" value="19:00"></div>
           <div class="field" id="monthF" hidden><label for="amonth">Roughly which month</label><select id="amonth"><option value="">Not sure</option><option value="01">January</option><option value="02">February</option><option value="03">March</option><option value="04">April</option><option value="05">May</option><option value="06">June</option><option value="07">July</option><option value="08">August</option><option value="09">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></div>
           <div class="field" id="yearF" hidden><label for="ayear">Year, best guess</label><input id="ayear" type="number" inputmode="numeric" min="1950" max="2100" placeholder="2019"></div>
             <label class="check"><input type="checkbox" id="unsure">Not sure of the exact date</label>
@@ -342,10 +357,11 @@ const times=n=>n===1?'once':n===2?'twice':n+' times';
 const pad=n=>String(n).padStart(2,'0');
 const CHEV='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
 const BACK='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>';
+const DOTS='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>';
 const OUT='<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const now=()=>new Date().toISOString();
-/* a gig counts as upcoming until its start time, 19:00 unless one was set. A guessed date has no time and counts from the start of its day */
+/* a gig counts as upcoming until its start time, or 19:00 when the time is not known. The time is only shown when one was set. A guessed date has no time and counts from the start of its day */
 const T0='19:00',okTime=s=>/^([01]\d|2[0-3]):[0-5]\d$/.test(s||'');
 const tm=g=>okTime(g.time)?g.time:T0;
 const at=g=>g.date+' '+(g.approx?'00:00':tm(g));
@@ -409,7 +425,7 @@ function remove(id){const i=recs.findIndex(r=>r.id===id);if(i>=0)recs[i]={id,del
 function commit(){recs.sort((x,y)=>x.id<y.id?-1:1);ls.set('cl.data',JSON.stringify(recs));build();render();saveImgs();sync()}
 
 /* ---------- derived view of the data ---------- */
-let editId=null,fMode='new',toastT=0,askKey=false,sups=[],vq='',vdesc=true,vopen=null,aopen=null,lastView=null;
+let editId=null,fMode='new',toastT=0,askKey=false,sups=[],vq='',vdesc=true,vopen=null,aopen=null,lastView=null,back='#gigs';
 let M={t:today(),n:stamp(),A:new Map(),V:new Map(),dated:[],up:[],seen:[],wishes:[]};
 const place=g=>{const v=String(g.venue||'').trim(),c=String(g.city||'').trim();return v&&c&&!key(v).includes(key(c))?v+', '+c:v||c};
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
@@ -442,7 +458,9 @@ function build(){
 
 /* the calendar always opens on its twelve months. One month is #calendar-2027-04, so the back button returns to the months */
 const calMonth=()=>(location.hash.match(/^#calendar-(\d{4}-\d\d)$/)||[])[1]||'';
-const view=()=>location.hash==='#calendar'||calMonth()?'cal':({'#bucket-list':'bucket','#artists':'artists','#stadiums':'venues'}[location.hash]||'gigs');
+/* a gig you are going to has its own page, #gig- and its id */
+const gigOpen=()=>{const m=location.hash.match(/^#gig-(.+)$/);if(!m)return null;let id=m[1];try{id=decodeURIComponent(id)}catch(e){}return M.up.find(g=>g.id===id)||null};
+const view=()=>location.hash==='#calendar'||calMonth()?'cal':gigOpen()?'gig':({'#bucket-list':'bucket','#artists':'artists','#stadiums':'venues'}[location.hash]||'gigs');
 const months=()=>{const y=+M.t.slice(0,4),m=+M.t.slice(5,7)-1;return Array.from({length:12},(_,i)=>{const d=new Date(y,m+i,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)})};
 const calOpen=()=>{const c=calMonth();return months().includes(c)?c:''};
 const mname=k=>LMON[+k.slice(5)-1]+' '+k.slice(0,4);
@@ -452,21 +470,22 @@ const empty=(h,p,btn,mode)=>`<div class="empty"><h2>${h}</h2><p>${p}</p><button 
 function ticket(g,cls,bare){
   const up=at(g)>M.n,days=Math.round((Date.parse(g.date)-Date.parse(M.t))/864e5),where=bare?'':place(g);
   const nth=up?`Will be your ${ord(g.nth)} time`:g.nth===1?'First time seeing them':`${ord(g.nth)} time seeing them`;
-  const chip=up&&!g.approx?`<span class="chip">${days<1?'In '+left(g):days===1?'Tomorrow':'In '+days+' days'}</span>`:'';
+  const chip=up&&!g.approx?`<span class="chip">${days<1?(okTime(g.time)?'In '+left(g):'Today'):days===1?'Tomorrow':'In '+days+' days'}</span>`:'';
   const stub=g.approx?`<b>~</b><span>${esc(g.approx==='year'?g.date.slice(0,4):my(g.date))}</span>`:`<b>${+g.date.slice(8)}</b><span>${esc(my(g.date))}</span>`;
   return `<div class="tk${up?' up':''}${cls?' '+cls:''}"><span class="stub">${stub}</span>
 <span class="body"><span class="hd"><strong>${esc(g.artist)}</strong>${chip}</span>${where?`<span class="where">${esc(where)}</span>`:''}${g.support.length?`<span class="with">With ${esc(g.support.join(', '))}</span>`:''}${g.notes?`<span class="notes">${esc(g.notes)}</span>`:''}
 <span class="meta"><span>${nth}</span>${g.approx?'<span>Date is a guess</span>':''}${g.fromBucket?'<span class="stamp">Bucket list ticked off</span>':''}</span></span>
-<button class="ed" type="button" data-id="${esc(g.id)}" aria-label="Edit ${esc(g.artist)}, ${esc(when(g))}">${CHEV}</button></div>`;
+${up?`<a class="ed" href="#gig-${encodeURIComponent(g.id)}" aria-label="Details for ${esc(g.artist)}, ${esc(when(g))}">${CHEV}</a>`:`<button class="ed" type="button" data-id="${esc(g.id)}" aria-label="Edit ${esc(g.artist)}, ${esc(when(g))}">${CHEV}</button>`}</div>`;
 }
 
-/* a pass: one upcoming gig as a bright card. The first is the next concert, so it carries the start time. As the banner on the other views it has no edit button */
-const togo=g=>{const d=Math.round((Date.parse(g.date)-Date.parse(M.t))/864e5);return g.approx?'Date is a guess':d<1?left(g)+' to go':d===1?'Tomorrow':d+' days to go'};
-function pass(g,i,banner){
-  const first=!i,p=place(g),day=g.approx?'':new Date(+g.date.slice(0,4),+g.date.slice(5,7)-1,+g.date.slice(8)).toLocaleDateString('en-GB',{weekday:'short'})+' ';
-  const inner=`<div class="pt"><span class="pw">${first?'Next concert · ':''}${esc(day+cap(when(g)))}${first&&!g.approx?', '+tm(g):''}</span><span class="pc">${togo(g)}</span></div>${first?'<div class="pb"><div>':''}<strong>${esc(g.artist)}</strong>${p?`<span class="pp">${esc(p)}</span>`:''}${g.support.length?`<span class="px">With ${esc(g.support.join(', '))}</span>`:first?'<span class="px">No support acts added yet</span>':''}${first?`</div><span class="pa" data-art="${esc(key(g.artist))}">${art(g.artist)}</span></div>`:''}`;
-  if(banner)return inner;
-  return `<div class="ps${['',' c1',' c2'][i%3]}${first?' first':''}">${inner}${g.notes?`<span class="px">${esc(g.notes)}</span>`:''}<div class="pf"><span class="pm"><span>Will be your ${ord(g.nth)} time</span>${g.fromBucket?'<b>Bucket list ticked off</b>':''}</span><button class="ed" type="button" data-id="${esc(g.id)}" aria-label="Edit ${esc(g.artist)}, ${esc(when(g))}">${CHEV}</button></div></div>`;
+/* a pass: one upcoming gig as a bright card. The first is the next concert, so it carries the start time and the picture. The arrow opens the gig's own page and the three dots edit it. As the banner on the other views it has neither, and on its own page it is always the large one */
+const togo=g=>{const d=Math.round((Date.parse(g.date)-Date.parse(M.t))/864e5);return g.approx?'Date is a guess':d<1?(okTime(g.time)?left(g)+' to go':'Today'):d===1?'Tomorrow':d+' days to go'};
+function pass(g,i,mode){
+  const first=!i,big=first||mode==='page',p=place(g),day=g.approx?'':new Date(+g.date.slice(0,4),+g.date.slice(5,7)-1,+g.date.slice(8)).toLocaleDateString('en-GB',{weekday:'short'})+' ',what=`${esc(g.artist)}, ${esc(when(g))}`;
+  const inner=`<div class="pt"><span class="pw">${first?'Next concert · ':''}${esc(day+cap(when(g)))}${big&&!g.approx&&okTime(g.time)?', '+g.time:''}</span><span class="pc">${togo(g)}</span>${mode?'':`<button class="mr" type="button" data-id="${esc(g.id)}" aria-label="Edit ${what}">${DOTS}</button>`}</div>${big?'<div class="pb"><div>':''}<strong>${esc(g.artist)}</strong>${p?`<span class="pp">${esc(p)}</span>`:''}${g.support.length?`<span class="px">With ${esc(g.support.join(', '))}</span>`:big?'<span class="px">No support acts added yet</span>':''}${big?`</div><span class="pa" data-art="${esc(key(g.artist))}">${art(g.artist)}</span></div>`:''}`;
+  if(mode==='banner')return inner;
+  const meta=`<span class="pm"><span>Will be your ${ord(g.nth)} time</span>${g.fromBucket?'<b>Bucket list ticked off</b>':''}</span>`;
+  return `<div class="ps${['',' c1',' c2'][i%3]}${big?' first':''}">${inner}${g.notes&&!mode?`<span class="px">${esc(g.notes)}</span>`:''}<div class="pf">${meta}${mode?'':`<a class="ed" href="#gig-${encodeURIComponent(g.id)}" aria-label="Details for ${what}">${CHEV}</a>`}</div></div>`;
 }
 
 const views={
@@ -488,6 +507,14 @@ const views={
 <button class="ed" type="button" data-id="${esc(g.id)}" aria-label="Edit ${esc(g.artist)}">${CHEV}</button></div>`}).join('')}</div></section>`;
     if(done.length)h+=`<section class="grp"><h2>Ticked off<span>${done.length}</span></h2><div class="grid">${done.map(g=>ticket(g,'done')).join('')}</div></section>`;
     return h;
+  },
+  gig(){
+    const g=gigOpen(),p=place(g),q=encodeURIComponent(p),row=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
+    const day=new Date(+g.date.slice(0,4),+g.date.slice(5,7)-1,+g.date.slice(8)).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+    return `<section class="grp dt"><a class="lk bk" href="${esc(back)}">${BACK}Back</a>${pass(g,M.up.indexOf(g),'page')}
+<dl class="info">${row('Date',g.approx?esc(cap(when(g)))+'. This date is a guess':esc(day))}${g.approx?'':row('Start time',okTime(g.time)?g.time:'Not known yet')}${row('Where',p?esc(p):'No venue added yet')}${row('Support',g.support.length?esc(g.support.join(', ')):'None added yet')}${g.notes?row('Notes',esc(g.notes)):''}</dl>
+${p?`<iframe class="map" title="Map of ${esc(p)}" loading="lazy" referrerpolicy="no-referrer" src="https://www.google.com/maps?q=${q}&z=15&output=embed"></iframe>`:''}
+<div class="da">${p?`<a class="btn go" href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener noreferrer" aria-label="Get directions to ${esc(p)} in Google Maps, opens in a new tab">Get directions${OUT}</a>`:''}<button type="button" data-id="${esc(g.id)}">Edit this gig</button></div></section>`;
   },
   cal(){
     const ms=months(),by={},cur=calOpen();for(const g of M.up)(by[g.date.slice(0,7)]??=[]).push(g);
@@ -525,17 +552,18 @@ const views={
 };
 
 function render(){
-  const v=view(),href={gigs:'#gigs',cal:'#calendar',bucket:'#bucket-list',artists:'#artists',venues:'#stadiums'}[v],on=!!token;
+  const v=view(),href={gigs:'#gigs',gig:'#gigs',cal:'#calendar',bucket:'#bucket-list',artists:'#artists',venues:'#stadiums'}[v],on=!!token;
   $('setup').hidden=on&&!askKey;$('app').hidden=!on;
   document.querySelectorAll('.tabs a').forEach(a=>a.getAttribute('href')===href?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   $('nSeen').textContent=M.seen.length;$('nArt').textContent=[...M.A.values()].filter(a=>a.seen).length;$('nWish').textContent=M.wishes.length;
   $('addBtn').textContent=v==='bucket'?'Add to the bucket list':'Add a gig';
+  if(v!=='gig')back=location.hash||'#gigs';else if(lastView!=='gig')window.scrollTo(0,0);
   $('vbar').hidden=v!=='venues'||first||!M.V.size;list.classList.toggle('anim',v!==lastView);lastView=v;
   const nx=first?null:M.up[0],nb=$('next');
   if(nx){
-    nb.innerHTML=pass(nx,0,true);
+    nb.innerHTML=pass(nx,0,'banner');
   }
-  nb.hidden=!nx||v==='gigs'||!!calOpen();
+  nb.hidden=!nx||v==='gigs'||v==='gig'||!!calOpen();
   list.innerHTML=first?'<p class="load">Loading your gigs</p>':views[v]();
   fillArt();
 }
@@ -720,7 +748,7 @@ function syncKind(){
   date.required=!w&&!u;ayear.required=!w&&u;save.textContent=w?'Save to bucket list':'Save gig';hint();
 }
 function readDate(){
-  if(!unsure.checked)return okDate(date.value)?{date:date.value,approx:'',time:okTime(time.value)?time.value:T0}:null;
+  if(!unsure.checked)return okDate(date.value)?{date:date.value,approx:'',time:okTime(time.value)?time.value:''}:null;
   const y=Math.round(+ayear.value),m=amonth.value,t=today();if(!(y>=1900&&y<=2100))return null;
   let d=m?y+'-'+m+'-15':y+'-07-01';const start=m?y+'-'+m+'-01':y+'-01-01';
   if(d>t&&start<=t)d=t;
@@ -732,7 +760,7 @@ function openForm(mode,g){
   if(g){
     artist.value=g.artist||'';notes.value=g.notes||'';
     if(!g.wish){venue.value=g.venue||'';city.value=g.city||'';
-      if(g.approx){unsure.checked=true;ayear.value=g.date.slice(0,4);amonth.value=g.approx==='month'?g.date.slice(5,7):''}else{date.value=g.date;time.value=tm(g)}}
+      if(g.approx){unsure.checked=true;ayear.value=g.date.slice(0,4);amonth.value=g.approx==='month'?g.date.slice(5,7):''}else{date.value=g.date;time.value=okTime(g.time)?g.time:''}}
   }
   $('fTitle').textContent=mode==='book'?'Booked it':mode==='edit'?'Edit entry':mode==='wish'?'Add to the bucket list':'Add a gig';
   del.hidden=mode!=='edit';del.textContent='Delete';del.dataset.sure='';
