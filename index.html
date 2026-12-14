@@ -545,6 +545,10 @@ function needKey(){askKey=true;render()}
 
 /* ---------- artist search: Deezer's public search, loaded as a script because it does not allow a plain request from a page ---------- */
 let imgs={},dzN=0;const dzCache=new Map();
+/* pictures checked by hand, for acts the search gets wrong: another act with the same name, or one with no photo of its own, where a record sleeve stands in. An empty entry means no picture, so the initials show */
+const DZ='https://cdn-images.dzcdn.net/images/',BLANK='d41d8cd98f00b204e9800998ecf8427e';
+const PIN=new Map([['cruz','cover/961e90c90d9247296e575ce004355db1'],['cruz beckham & the breakers','artist/45b519eb098c4374ae3cbaf2d033d39e'],['overgrown','cover/91246c2cd62d8ad953e3f25c520cc61f'],['light house',''],['stepout','']]);
+const img=k=>PIN.has(k)?(PIN.get(k)?DZ+PIN.get(k)+'/250x250-000000-80-0-0.jpg':''):imgs[k];
 try{imgs=JSON.parse(ls.get('cl.img')||'{}')||{}}catch(e){imgs={}}
 const saveImgs=()=>ls.set('cl.img',JSON.stringify(Object.fromEntries(Object.entries(imgs).filter(([k])=>M.A.has(k)))));
 function deezer(q){
@@ -553,10 +557,20 @@ function deezer(q){
     const cb='clDz'+(++dzN),sc=document.createElement('script');
     const done=v=>{clearTimeout(t);sc.remove();window[cb]=()=>{delete window[cb]};if(v){dzCache.set(q,v);saveImgs()}res(v||[])};
     const t=setTimeout(()=>done(null),6000);
-    window[cb]=d=>done(Array.isArray(d&&d.data)?d.data.map(a=>{
-      const name=String(a&&a.name||'').trim().replace(/\s+/g,' '),u=String(a&&a.picture_medium||'');
-      if(name&&/^https:\/\/[^"'\s<>]+$/.test(u)&&!u.includes('/artist//'))imgs[key(name)]=u;
-      return {name}}).filter(a=>a.name):null);
+    window[cb]=d=>{
+      if(!Array.isArray(d&&d.data))return done(null);
+      /* of several acts with the same name the one with the most fans wins, and Deezer's blank placeholder does not count as a picture */
+      const fans=new Map(),out=[];
+      for(const a of d.data){
+        const name=String(a&&a.name||'').trim().replace(/\s+/g,' '),k=key(name),u=String(a&&a.picture_medium||''),n=+(a&&a.nb_fan)||0;
+        if(!name)continue;out.push({name});
+        if(/^https:\/\/[^"'\s<>]+$/.test(u)&&!u.includes('/artist//')&&!u.includes(BLANK)&&!(fans.get(k)>n)){fans.set(k,n);imgs[k]=u}
+      }
+      /* "Somebody & The Band" with no page of its own takes Somebody's picture */
+      const qk=key(q),lead=[...fans.keys()].find(k=>qk.startsWith(k+' & ')||qk.startsWith(k+' and '));
+      if(lead&&!fans.has(qk))imgs[qk]=imgs[lead];
+      done(out);
+    };
     sc.onerror=()=>done(null);
     sc.src='https://api.deezer.com/search/artist?limit=6&output=jsonp&callback='+cb+'&q='+encodeURIComponent(q);
     document.head.append(sc);
@@ -566,23 +580,24 @@ function deezer(q){
 const tried=new Set();
 function fillPics(ul){
   if(navigator.onLine===false)return;
-  [...ul.querySelectorAll('li.pic')].map(li=>key(li.dataset.v)).filter(k=>M.A.has(k)&&!imgs[k]&&!tried.has(k)).slice(0,4).forEach(k=>{
+  [...ul.querySelectorAll('li.pic')].map(li=>key(li.dataset.v)).filter(k=>M.A.has(k)&&!PIN.has(k)&&!imgs[k]&&!tried.has(k)).slice(0,4).forEach(k=>{
     tried.add(k);
     deezer(k).then(()=>{if(imgs[k])for(const li of ul.querySelectorAll('li.pic'))if(key(li.dataset.v)===k)li.querySelector('.av').innerHTML=pic(li.dataset.v)});
   });
 }
 /* the pictures in the artist boxes and on the next concert. The larger size is asked for first, and the small one that was saved is the fallback */
-const art=n=>{const u=imgs[key(n)];if(!u)return '';const b=u.replace('/250x250-','/500x500-');return `<img src="${esc(b)}"${b!==u?` data-s="${esc(u)}"`:''} alt="" loading="lazy" onerror="if(this.dataset.s){this.src=this.dataset.s;delete this.dataset.s}else this.remove()">`};
-/* any artist on screen with no picture yet on this device is looked up once, four at a time, and the picture is dropped into place when it arrives */
+const art=n=>{const u=img(key(n));if(!u)return '';const b=u.replace('/250x250-','/500x500-');return `<img src="${esc(b)}"${b!==u?` data-s="${esc(u)}"`:''} alt="" loading="lazy" onerror="if(this.dataset.s){this.src=this.dataset.s;delete this.dataset.s}else this.remove()">`};
+/* any artist on screen with no picture yet on this device is looked up once, four at a time. One search often brings back pictures for other acts too, so every empty spot on screen is filled each time an answer arrives */
 let artBusy=false;
 function fillArt(){
   if(artBusy||navigator.onLine===false)return;
-  const spots=()=>[...document.querySelectorAll('[data-art]')],ks=[...new Set(spots().map(e=>e.dataset.art))].filter(k=>M.A.has(k)&&!imgs[k]&&!tried.has(k)).slice(0,4);
+  const spots=()=>[...document.querySelectorAll('[data-art]')],ks=[...new Set(spots().map(e=>e.dataset.art))].filter(k=>M.A.has(k)&&!PIN.has(k)&&!imgs[k]&&!tried.has(k)).slice(0,4);
   if(!ks.length)return;
   artBusy=true;
-  Promise.all(ks.map(k=>{tried.add(k);return deezer(k).then(()=>{if(imgs[k])for(const e of spots())if(e.dataset.art===k&&!e.querySelector('img'))e.insertAdjacentHTML('beforeend',art(k))})})).then(()=>{artBusy=false;fillArt()});
+  const drop=()=>{for(const e of spots())if(!e.querySelector('img'))e.insertAdjacentHTML('beforeend',art(e.dataset.art))};
+  Promise.all(ks.map(k=>{tried.add(k);return deezer(k).then(drop).catch(()=>{})})).then(()=>{artBusy=false;fillArt()});
 }
-const pic=n=>{const u=imgs[key(n)];return u?`<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">`:esc(String(n).trim().charAt(0).toUpperCase())};
+const pic=n=>{const u=img(key(n));return u?`<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">`:esc(String(n).trim().charAt(0).toUpperCase())};
 
 /* ---------- venue search: Photon, a free place search built on OpenStreetMap. If it does not answer it is left alone for two minutes ---------- */
 const phCache=new Map(),vTown=new Map();let phRest=0;
