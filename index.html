@@ -207,7 +207,7 @@ h2{font-size:17px;line-height:1.3;font-weight:600;margin:0}
 .where{font-size:13px;line-height:18px;color:var(--soft);overflow-wrap:anywhere}
 .with,.notes{font-size:12.5px;line-height:17px;color:var(--mute);overflow-wrap:anywhere}
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12px;line-height:17px;color:var(--mute);margin-top:2px}
-.meta .st{flex:1 1 100%}
+.meta .bstat{flex:1 1 100%}
 .chip{flex:none;font-size:12px;line-height:16px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--tile);color:var(--accent);white-space:nowrap}
 .stamp{font-weight:600;color:var(--accent)}
 .stamp::before{content:"\2713\00a0"}
@@ -1047,7 +1047,7 @@ ${home&&!homeEdit?`<p class="src">Miles are measured from ${esc(home.name)}. <bu
     let h='';
     if(M.wishes.length)h+=`<section class="grp"><h2>Still to see<span>${M.wishes.length}</span></h2><div class="grid">${M.wishes.map(g=>{const a=M.A.get(key(g.artist));
       return `<div class="tk"><span class="body"><strong>${esc(g.artist)}</strong>${g.notes?`<span class="notes">${esc(g.notes)}</span>`:''}
-<span class="meta"><span class="st">${a.seen?'Seen '+times(a.seen)+(a.head?' already':' as a support act'):a.next?'Booked, not seen yet':'Never seen live'}</span><button class="go sm" type="button" data-book="${esc(g.id)}">Booked it</button><a class="lk" href="https://www.ticketmaster.co.uk/search?q=${encodeURIComponent(g.artist)}" target="_blank" rel="noopener noreferrer" aria-label="Find tour dates for ${esc(g.artist)} on Ticketmaster, opens in a new tab">Tour dates${OUT}</a></span></span>
+<span class="meta"><span class="bstat">${a.seen?'Seen '+times(a.seen)+(a.head?' already':' as a support act'):a.next?'Booked, not seen yet':'Never seen live'}</span><button class="go sm" type="button" data-book="${esc(g.id)}">Booked it</button><a class="lk" href="https://www.ticketmaster.co.uk/search?q=${encodeURIComponent(g.artist)}" target="_blank" rel="noopener noreferrer" aria-label="Find tour dates for ${esc(g.artist)} on Ticketmaster, opens in a new tab">Tour dates${OUT}</a></span></span>
 <button class="ed" type="button" data-id="${esc(g.id)}" aria-label="Edit ${esc(g.artist)}">${CHEV}</button></div>`}).join('')}</div></section>`;
     if(done.length)h+=`<section class="grp"><h2>Ticked off<span>${done.length}</span></h2><div class="grid">${done.map(g=>ticket(g,'done')).join('')}</div></section>`;
     return h;
