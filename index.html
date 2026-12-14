@@ -72,6 +72,11 @@ h1{margin:0;font-size:clamp(30px,4.4vw,40px);line-height:1.2;font-weight:800;let
 .info div:first-child{border-top:0}
 .info dt{font-size:13px;color:var(--mute)}
 .info dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.vph{position:relative;margin:0;border-radius:18px;overflow:hidden;background:var(--surface)}
+.vph:empty{display:none}
+.vph img{display:block;width:100%;height:clamp(170px,48vw,280px);object-fit:cover}
+.vph figcaption{position:absolute;right:8px;bottom:8px;padding:3px 9px;border-radius:999px;background:rgba(17,17,19,.72);font-size:11.5px;line-height:16px}
+.vph figcaption a{color:#fff}
 .map{display:block;width:100%;height:clamp(220px,62vw,340px);border:0;border-radius:18px;background:var(--surface)}
 .da{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .da button{min-height:50px}
@@ -231,6 +236,9 @@ button.bx:hover{background:var(--c)}
 .ai{display:grid;align-content:start;gap:2px;padding:12px 14px 14px;font-size:12.5px;line-height:17px;font-weight:400;color:var(--mute)}
 .ai strong{color:var(--text)}
 .ac{font-size:13px;font-weight:600;color:var(--soft)}
+/* a stadium's photo is wider than it is tall. With no photo the box keeps its colour and initials */
+.art.ph{aspect-ratio:4/3}
+.bw.open .art.ph{aspect-ratio:1}
 .hl{font-weight:600;color:var(--accent)}
 .bw.open .bx{min-height:0}
 .bw.open .ab{flex-direction:row}
@@ -307,6 +315,7 @@ span.nv{visibility:hidden}
 .opts li.pic{justify-content:flex-start;min-height:56px}
 .av{flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--tile);display:grid;place-items:center;font:600 15px var(--head);color:var(--mute)}
 .av img{display:block;width:100%;height:100%;object-fit:cover}
+.av.sq{border-radius:11px}
 .nm{display:grid;gap:1px}
 .nm small{font-size:12.5px;font-weight:400;color:var(--mute)}
 .nm small b{font-weight:500;color:var(--accent)}
@@ -716,6 +725,98 @@ function sharePic(){
 
 /* ---------- home and distance: home is one record saved alongside the gigs, so it follows you to your other devices. Each stadium is placed on the map once, with the same place search the venue box uses, and remembered on this device ---------- */
 let geo={};try{geo=JSON.parse(ls.get('cl.geo')||'{}')||{}}catch(e){geo={}}
+/*<wiki>*/
+/* ---------- stadium photos: Wikipedia. A page only counts when Wikipedia describes it as a place of the right kind, its name fits and, when both positions are known, it is in the right part of the country: no photo is better than the wrong one ---------- */
+const WTYPE=new Set(['live','music','venue','arena','stadium','hall','club','park','centre','center','theatre','academy','institute','rooms','room','ground','bowl','dome']);
+const WNEG=/\b(band|musician|singer|rapper|album|song|single|tour|film|series|company|brand|football club|team|disambiguation|topics referred|person|player|politician|incident|school|boxer|wrestler)\b/,WNEG0=/^(former|demolished|defunct|proposed|suburb|city|town|village|area|ward|borough|county|river|road|street|constituency|parliamentary)\b/;
+const WPOS=/(venue|arena|stadium|theatre|theater|concert|hall|nightclub|club|park|centre|center|district|building|ballroom|auditorium|amphitheat|pub\b|racecourse|ground|pavilion|church|cathedral|castle|museum|university|students|hotel|pier|dome|bowl|field|garden|house|palace|exhibition|warehouse|factory|mill|cinema|complex)/;
+const wstem=w=>w.length>4?w.replace(/\d+$/,'').replace(/s$/,''):w;
+const wwords=s=>String(s||'').toLowerCase().replace(/₂/g,'2').replace(/['’‘.]/g,'').split(/[^a-z0-9]+/).filter(Boolean).map(wstem);
+const wikiOk=p=>{const d=String(p.description||'').toLowerCase(),src=p.thumbnail&&p.thumbnail.source;return /^https:\/\/(upload|thumb)\.wikimedia\.org\/[^\s"<>]+$/.test(src||'')&&!WNEG.test(d)&&!WNEG0.test(d)&&WPOS.test(d)};
+/* how many kilometres a page's own position is from the stadium's, when both are known */
+const wikiKm=(p,at)=>{const c=Array.isArray(p.coordinates)&&p.coordinates[0];if(!c||!at||!isFinite(c.lat)||!isFinite(c.lon)||!isFinite(at.lat)||!isFinite(at.lon))return null;const r=Math.PI/180,x=Math.sin((c.lat-at.lat)*r/2)**2+Math.cos(at.lat*r)*Math.cos(c.lat*r)*Math.sin((c.lon-at.lon)*r/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+const wikiHit=p=>({u:p.thumbnail.source.split('?')[0],t:String(p.title).slice(0,120)});
+/* the page titles worth asking for as they stand: the name alone, then with its town */
+function wikiTitles(name,town){
+  const n=String(name||'').trim().replace(/[|#<>\[\]{}]/g,' ').replace(/\s+/g,' '),t=String(town||'').trim().replace(/[|#<>\[\]{}]/g,' ');
+  if(!n)return [];
+  return !t||n.toLowerCase().includes(t.toLowerCase())?[n]:[n,n+' '+t,n+', '+t,n+' ('+t+')'];
+}
+/* the answer to asking for those titles. Wikipedia follows its own redirects, so a stadium's sponsored name finds the page under its older one */
+function wikiExact(d,name,town,at){
+  const q=d&&d.query||{},step=(l,x)=>{const h=(Array.isArray(l)?l:[]).find(o=>o&&o.from===x);return h?h.to:x},pages=Object.values(q.pages||{}),tw=wwords(town);
+  for(const t of wikiTitles(name,town)){
+    const x=step(q.redirects,step(q.normalized,t)),p=pages.find(p=>p&&p.title===x&&!('missing' in p));
+    if(!p||!wikiOk(p))continue;
+    const km=wikiKm(p,at),said=wwords(p.title+' '+(p.description||'')+' '+(p.extract||'')),inTown=!tw.length||t!==wikiTitles(name,town)[0]||tw.every(w=>said.includes(w));
+    if(km===null?inTown:km<=40)return wikiHit(p);
+  }
+  return null;
+}
+/* the answer to a search for the name and town. Either every distinctive word of the name is in the page's title, or the title is "the arena of this town" and the page is for the very spot the stadium stands on: a town can have two arenas */
+function wikiSearch(pages,name,town,at){
+  const tw=wwords(town),own=wwords(name).filter(w=>!tw.includes(w)&&!['the','of','and','at','in'].includes(w)),strong=own.filter(w=>!WTYPE.has(w)),kind=own.filter(w=>WTYPE.has(w));
+  const hit=[...(Array.isArray(pages)?pages:[])].sort((a,b)=>(a.index||0)-(b.index||0)).find(p=>{
+    const km=p?wikiKm(p,at):null;if(!p||!wikiOk(p)||km>40)return false;
+    /* the town is looked for in the page's opening sentence too: the short description often leaves it out */
+    const t=wwords(p.title),said=t.concat(wwords(p.description)),told=said.concat(wwords(p.extract));
+    /* an arena's page says arena somewhere: the shopping centre it is named after does not */
+    if(kind.length&&!kind.some(w=>said.includes(w)))return false;
+    /* with no position to go on, the page has to name the town: O2 Academy Leeds is not O2 Academy Leicester */
+    return (strong.length>0&&strong.every(w=>t.includes(w))&&(km!==null||tw.every(w=>told.includes(w))))||(tw.length>0&&km!==null&&km<=1.5&&kind.some(w=>t.includes(w))&&tw.every(w=>told.includes(w)));
+  });
+  return hit?wikiHit(hit):null;
+}
+/*</wiki>*/
+/*<vp>*/
+/* a hand-checked list comes first: a stadium whose photo the search gets wrong goes here, with '' for none */
+const VPIN=new Map();
+let vpics={};try{vpics=JSON.parse(ls.get('cl.vimg')||'{}')||{}}catch(e){vpics={}}
+const vFound=new Map(),vAt=new Map(),vAsked=new Set(),vpTried=new Set();let wkRest=0,vpBusy=false;
+const saveVpics=()=>ls.set('cl.vimg',JSON.stringify(Object.fromEntries(Object.entries(vpics).filter(([k])=>M.V.has(k)))));
+const WK='https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages%7Cdescription%7Ccoordinates%7Cextracts&exintro=1&explaintext=1&exsentences=2&exlimit=20&piprop=thumbnail&pithumbsize=500&pilimit=50&colimit=50&';
+/* null means Wikipedia could not be asked just now, which is not the same as it having nothing. It is then left alone for two minutes */
+function wikiGet(qs){
+  if(Date.now()<wkRest||navigator.onLine===false)return Promise.resolve(null);
+  const ac=new AbortController(),t=setTimeout(()=>ac.abort(),6000);
+  return fetch(WK+qs,{signal:ac.signal,credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>d&&typeof d==='object'&&!d.error?d:Promise.reject()).catch(()=>{wkRest=Date.now()+120000;return null}).finally(()=>clearTimeout(t));
+}
+async function venuePic(name,town,at){
+  const d=await wikiGet('titles='+encodeURIComponent(wikiTitles(name,town).join('|')));if(!d)return undefined;
+  const hit=wikiExact(d,name,town,at);if(hit)return hit;
+  await new Promise(r=>setTimeout(r,700));
+  const f=await wikiGet('generator=search&gsrlimit=5&gsrsearch='+encodeURIComponent(town&&!key(name).includes(key(town))?name+' '+town:name));if(!f)return undefined;
+  return wikiSearch(Object.values(f.query&&f.query.pages||{}),name,town,at);
+}
+/* the saved photo in the size asked for. Wikipedia makes its pictures in set widths: 120 for the search list, 500 for boxes, 960 for the large one */
+const vsrc=(k,w)=>{const u=VPIN.has(k)?VPIN.get(k):vpics[k]&&vpics[k].u||(vFound.get(k)||{}).u||'';return u?u.replace(/\/\d+px-/,'/'+(w||500)+'px-'):''};
+const vart=(k,w)=>{const u=vsrc(k,w),b=vsrc(k,500);return u?`<img src="${esc(u)}"${b!==u?` data-s="${esc(b)}"`:''} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.s){this.src=this.dataset.s;delete this.dataset.s}else this.remove()">`:''};
+const vface=(v,ph)=>`<span class="art${ph?' ph':''} k${v.c}" data-vart="${esc(v.k)}"><i>${esc(ini(v.name))}</i>${vart(v.k)}</span>`;
+/* the large photo on a gig's page says where it is from */
+const vph=k=>{const u=vsrc(k,960),t=!VPIN.has(k)&&vpics[k]&&vpics[k].t;return u?vart(k,960)+(t?`<figcaption><a href="https://en.wikipedia.org/wiki/${encodeURIComponent(String(t).replace(/ /g,'_'))}" target="_blank" rel="noopener noreferrer">Photo: Wikipedia</a></figcaption>`:''):''};
+function fillVart(){
+  for(const e of document.querySelectorAll('[data-vart]'))if(!e.querySelector('img'))e.insertAdjacentHTML('beforeend',vart(e.dataset.vart));
+  for(const e of document.querySelectorAll('[data-vph]'))if(!e.firstChild)e.innerHTML=vph(e.dataset.vph);
+}
+/* every stadium in the log with no photo on this device is looked up once, one at a time and unhurried. One that had nothing is asked about again after three weeks, in case Wikipedia has gained a page or a picture */
+async function warmPics(){
+  if(vpBusy||navigator.onLine===false||Date.now()<wkRest)return;
+  const old=Date.now()-21*864e5,vs=[...M.V.values()].filter(v=>!VPIN.has(v.k)&&!vpTried.has(v.k)&&!(vpics[v.k]&&(vpics[v.k].u||vpics[v.k].d>old))).slice(0,6);
+  if(!vs.length)return;
+  vpBusy=true;let got=0;
+  for(const v of vs){
+    /* knowing where the stadium is tells two of the same name apart, and lets a sponsored name be matched to the page under its older one */
+    if(!vFound.has(v.k)&&!geo[v.k]&&!vAt.has(v.k)){const at=await spot(PH,v.city&&!key(v.name).includes(key(v.city))?v.name+' '+v.city:v.name,v.city)||(v.city?await spot(PLACE,v.city):null);if(at)vAt.set(v.k,{lat:at.lat,lon:at.lon})}
+    const r=vFound.get(v.k)||await venuePic(v.name,v.city,geo[v.k]||vAt.get(v.k));
+    if(r===undefined)break;
+    vpTried.add(v.k);vpics[v.k]={u:r?r.u:'',t:r?r.t:'',d:Date.now()};got++;
+    if(r)fillVart();
+    await new Promise(r=>setTimeout(r,1200));
+  }
+  vpBusy=false;
+  if(got){saveVpics();warmPics()}
+}
+/*</vp>*/
 const homeRec=()=>{const r=recs.find(r=>r&&r.id==='settings'&&!r.deleted),h=r&&r.home;return h&&isFinite(h.lat)&&isFinite(h.lon)?h:null};
 const milesBetween=(a,b)=>{const p=Math.PI/180,x=Math.sin((b.lat-a.lat)*p/2)**2+Math.cos(a.lat*p)*Math.cos(b.lat*p)*Math.sin((b.lon-a.lon)*p/2)**2;return 7917.6*Math.asin(Math.sqrt(x))};
 const PLACE='https://photon.komoot.io/api/?limit=5&lang=en&lat=53&lon=-1.8&zoom=6&location_bias_scale=0.4&'+['place:city','place:town','place:village','place:suburb','place:hamlet'].map(t=>'osm_tag='+t).join('&')+'&q=';
@@ -761,7 +862,7 @@ function warmFans(){
 
 /* ---------- the recap slideshow. Which slides a year gets depends on what happened in it: a slide only appears when it has something true to say ---------- */
 const face=a=>`<span class="art k${a.c}" data-art="${esc(a.k)}"><i>${esc(ini(a.name))}</i>${art(a.name)}</span>`;
-const wall=(items,o={})=>{const max=o.max||9,l=items.slice(0,max);return `<div class="wall${o.bare?' bare':''} n${l.length}">${l.map(x=>`<figure>${face(x.a||x)}<figcaption>${esc((x.a||x).name)}${x.note?`<small>${esc(x.note)}</small>`:''}</figcaption></figure>`).join('')}</div>${items.length>max&&!o.bare?`<p class="sfoot">and ${items.length-max} more</p>`:''}`};
+const wall=(items,o={})=>{const max=o.max||9,l=items.slice(0,max),f=o.f||face;return `<div class="wall${o.bare?' bare':''} n${l.length}">${l.map(x=>`<figure>${f(x.a||x)}<figcaption>${esc((x.a||x).name)}${x.note?`<small>${esc(x.note)}</small>`:''}</figcaption></figure>`).join('')}</div>${items.length>max&&!o.bare?`<p class="sfoot">and ${items.length-max} more</p>`:''}`};
 const hero=a=>`<div class="hero">${face(a)}</div>`;
 const chipsOf=l=>`<div class="chips2">${l.map(x=>`<span>${x}</span>`).join('')}</div>`;
 const WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
@@ -817,11 +918,12 @@ function slides(y){
   /* where */
   const vc=new Map();for(const g of gs){const v=M.V.get(key(g.venue));if(v)vc.set(v,(vc.get(v)||0)+1)}
   const vs=[...vc].sort((a,b)=>b[1]-a[1]||a[0].name.localeCompare(b[0].name)),newV=vs.filter(([v])=>{const f=v.gigs.find(g=>was.has(g));return f&&f.date.slice(0,4)===y});
-  if(vs.length>1)add('Where',`<b>${vs.length}</b> stadiums${newV.length&&!firstYear?`, ${newV.length===vs.length?'all':newV.length} of them new`:''}`,chipsOf(vs.map(([v,c])=>esc(v.name)+(c>1?' ×'+c:''))),vs[0][1]>1&&vs[1][1]<vs[0][1]?`${esc(vs[0][0].name)} ${all?'has seen':'saw'} the most of you: ${vs[0][1]} gigs`:'');
+  if(vs.length>1)add('Where',`<b>${vs.length}</b> stadiums${newV.length&&!firstYear?`, ${newV.length===vs.length?'all':newV.length} of them new`:''}`,wall(vs.map(([v,c])=>({a:v,note:c>1?plural(c,'gig'):''})),{f:vface}),vs[0][1]>1&&vs[1][1]<vs[0][1]?`${esc(vs[0][0].name)} ${all?'has seen':'saw'} the most of you: ${vs[0][1]} gigs`:'');
   else if(vs.length===1){const v=vs[0][0],been=v.gigs.filter(g=>was.has(g)&&(all||g.date.slice(0,4)<=y)).length,town=v.city&&!key(v.name).includes(key(v.city))?esc(v.city):'';
-    if(n>1)add('Where',`Every gig ${all?'has been':'was'} at ${nm(v)}`,'',town);
-    else if(newV.length&&!firstYear)add('Where',`A new stadium: ${nm(v)}`,'',town);
-    else if(been>1)add('Where',`Back at ${nm(v)}`,'',`Your ${ord(been)} time there`)}
+    const vh=vsrc(v.k)?`<div class="hero">${vface(v)}</div>`:'';
+    if(n>1)add('Where',`Every gig ${all?'has been':'was'} at ${nm(v)}`,vh,town);
+    else if(newV.length&&!firstYear)add('Where',`A new stadium: ${nm(v)}`,vh,town);
+    else if(been>1)add('Where',`Back at ${nm(v)}`,vh,`Your ${ord(been)} time there`)}
   const towns=[...new Map(gs.map(g=>String(g.city||'').trim()).filter(Boolean).map(c=>[key(c),c])).values()];
   if(towns.length>1)add('On the road',`<b>${towns.length}</b> towns and cities`,chipsOf(towns.map(esc)));
 
@@ -944,6 +1046,7 @@ ${home&&!homeEdit?`<p class="src">Miles are measured from ${esc(home.name)}. <bu
     const day=new Date(+g.date.slice(0,4),+g.date.slice(5,7)-1,+g.date.slice(8)).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
     return `<section class="grp dt"><a class="lk bk" href="${esc(back)}">${BACK}Back</a>${pass(g,M.up.indexOf(g),'page')}
 <dl class="info">${row('Date',g.approx?esc(cap(when(g)))+'. This date is a guess':esc(day))}${g.approx?'':row('Start time',okTime(g.time)?g.time:'Not known yet')}${row('Where',p?esc(p):'No venue added yet')}${row('Support',g.support.length?esc(g.support.join(', ')):'None added yet')}${g.notes?row('Notes',esc(g.notes)):''}</dl>
+${M.V.has(key(g.venue))?`<figure class="vph" data-vph="${esc(key(g.venue))}">${vph(key(g.venue))}</figure>`:''}
 ${p?`<iframe class="map" title="Map of ${esc(p)}" loading="lazy" referrerpolicy="no-referrer" src="https://www.google.com/maps?q=${q}&z=15&output=embed"></iframe>`:''}
 <div class="da">${p?`<a class="btn go" href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener noreferrer" aria-label="Get directions to ${esc(p)} in Google Maps, opens in a new tab">Get directions${OUT}</a>`:''}<button type="button" data-id="${esc(g.id)}">Edit this gig</button></div>
 ${listing?`<p class="src">The start time and support acts are checked each morning against <a href="${esc(listing)}" target="_blank" rel="noopener noreferrer">this gig's Ents24 listing</a>.</p>`:''}</section>`;
@@ -977,7 +1080,7 @@ ${listing?`<p class="src">The start time and support acts are checked each morni
     const rows=been.filter(hit).sort((a,b)=>(vdesc?b.seen-a.seen:a.seen-b.seen)||a.name.localeCompare(b.name)),todo=all.filter(v=>!v.seen&&hit(v)).sort((a,b)=>a.name.localeCompare(b.name));
     if(!rows.length&&!todo.length)return `<p class="load">No stadium matches “${esc(vq.trim())}”.</p>`;
     const box=v=>{const open=vopen===v.k,past=v.gigs.filter(g=>at(g)<=M.n),last=past[past.length-1],nx=v.gigs.find(g=>at(g)>M.n);
-      return `<div class="bw${open?' open':''}"><button type="button" class="bx ${v.seen?'k'+v.c:'todo'}" data-venue="${esc(v.k)}" aria-expanded="${open}"><strong>${esc(v.name)}</strong>${v.city&&!v.k.includes(key(v.city))?`<span class="bt">${esc(v.city)}</span>`:''}<span class="bb">${v.seen?`<b>${v.seen}<small>${v.seen===1?'visit':'visits'}</small></b>`:''}${last?`<span>Last there ${esc(when(last))}</span>`:''}${nx?`<span>${v.seen?'Back there':'Booked for'} ${esc(when(nx))}</span>`:''}<span class="bm">${open?'Hide the gigs':'Show the '+plural(v.gigs.length,'gig')}</span></span></button>${open?`<div class="grid">${[...v.gigs].reverse().map(g=>ticket(g,'',true)).join('')}</div>`:''}</div>`};
+      return `<div class="bw${open?' open':''}"><button type="button" class="bx ab" data-venue="${esc(v.k)}" aria-expanded="${open}">${vface(v,true)}<span class="ai"><strong>${esc(v.name)}</strong>${v.city&&!v.k.includes(key(v.city))?`<span>${esc(v.city)}</span>`:''}<span class="ac">${v.seen?v.seen+(v.seen===1?' visit':' visits'):'Not been yet'}</span>${last?`<span>Last there ${esc(when(last))}</span>`:''}${nx?`<span class="hl">${v.seen?'Back there':'Booked for'} ${esc(when(nx))}</span>`:''}<span class="bm">${open?'Hide the gigs':'Show the '+plural(v.gigs.length,'gig')}</span></span></button>${open?`<div class="grid">${[...v.gigs].reverse().map(g=>ticket(g,'',true)).join('')}</div>`:''}</div>`};
     return (rows.length?`<section class="grp"><h2>Stadiums<span>${rows.length===been.length?plural(been.length,'place'):rows.length+' of '+been.length}</span></h2><div class="boxes">${rows.map(box).join('')}</div></section>`:'')+
       (todo.length?`<section class="grp"><h2>Booked, not been yet<span>${plural(todo.length,'place')}</span></h2><div class="boxes">${todo.map(box).join('')}</div></section>`:'');
   }
@@ -1002,7 +1105,7 @@ function render(){
   fillArt();
   /* opening a year plays its slideshow. Leaving the recap, by the back button say, closes it */
   if(sty&&(v!=='recap'||sty.y!==recapYear()))storyClose();
-  if(!first){warmFans();warmGeo()}
+  if(!first){warmFans();warmGeo();warmPics()}
   if(v==='recap'&&!first){if(entered)playYear(recapYear());else if(sty){storyRefresh();if(!pic0||pic0.y!==sty.y)makePic(sty.y,true)}}
 }
 function note(s){$('note').textContent=s;$('note').hidden=!s}
@@ -1067,6 +1170,20 @@ function fillArt(){
   const drop=()=>{for(const e of spots())if(!e.querySelector('img'))e.insertAdjacentHTML('beforeend',art(e.dataset.art))};
   Promise.all(ks.map(k=>{tried.add(k);return deezer(k).then(drop).catch(()=>{})})).then(()=>{artBusy=false;fillArt()});
 }
+/*<vl>*/
+const vpic=n=>{const u=vsrc(key(n),120);return u?`<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:esc(String(n).trim().charAt(0).toUpperCase())};
+/* the stadiums in the search list that have not been looked up yet are all asked about in one go. Only the exact page is taken here: the fuller search is kept for stadiums that end up in the log */
+function fillVpics(ul){
+  const rows=[...ul.querySelectorAll('li.pic')].map(li=>{const k=key(li.dataset.v),v=M.V.get(k);return {k,name:li.dataset.v,town:v?v.city:vTown.get(k)||''}}).filter(r=>!VPIN.has(r.k)&&!vpics[r.k]&&!vAsked.has(r.k)).slice(0,10);
+  if(!rows.length||Date.now()<wkRest)return;
+  for(const r of rows)vAsked.add(r.k);
+  wikiGet('titles='+encodeURIComponent([...new Set(rows.flatMap(r=>wikiTitles(r.name,r.town)))].slice(0,50).join('|'))).then(d=>{
+    if(!d){for(const r of rows)vAsked.delete(r.k);return}
+    for(const r of rows){const hit=wikiExact(d,r.name,r.town,geo[r.k]||vAt.get(r.k));if(hit)vFound.set(r.k,hit)}
+    for(const li of ul.querySelectorAll('li.pic')){const a=li.querySelector('.av');if(a&&!a.querySelector('img')&&vsrc(key(li.dataset.v)))a.innerHTML=vpic(li.dataset.v)}
+  });
+}
+/*</vl>*/
 const pic=n=>{const u=img(key(n));return u?`<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">`:esc(String(n).trim().charAt(0).toUpperCase())};
 
 /* ---------- venue search: Photon, a free place search built on OpenStreetMap. If it does not answer it is left alone for two minutes ---------- */
@@ -1076,7 +1193,7 @@ function photon(q){
   if(phCache.has(q))return Promise.resolve(phCache.get(q));
   const ac=new AbortController(),t=setTimeout(()=>ac.abort(),4000),s=x=>String(x||'').trim().replace(/\s+/g,' ').replace(/₂/g,'2').slice(0,80);
   return fetch(PH+encodeURIComponent(q),{signal:ac.signal,credentials:'omit',referrerPolicy:'no-referrer'}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{
-    const v=(Array.isArray(d&&d.features)?d.features:[]).map(f=>{const p=f&&f.properties||{};return {name:s(p.name),city:s(p.city||p.district||p.county),country:p.countrycode==='GB'?'':s(p.country)}}).filter(p=>p.name);
+    const v=(Array.isArray(d&&d.features)?d.features:[]).map(f=>{const p=f&&f.properties||{};const c=f&&f.geometry&&f.geometry.coordinates;return {name:s(p.name),city:s(p.city||p.district||p.county),country:p.countrycode==='GB'?'':s(p.country),at:Array.isArray(c)&&isFinite(c[0])&&isFinite(c[1])?{lat:+c[1],lon:+c[0]}:null}}).filter(p=>p.name);
     phCache.set(q,v);return v;
   }).catch(()=>{phRest=Date.now()+120000;return []}).finally(()=>clearTimeout(t));
 }
@@ -1091,7 +1208,7 @@ function venueFound(places){
     if(hit){if(!done.has(hit.v.k)){done.add(hit.v.k);const r=vRow(hit.v);out.push({name:r.v,town:r.town,sub:r.sub})}continue}
     const clash=c&&!key(p.name).endsWith(' '+c)&&(saved.some(x=>x.n===n)||places.some(o=>o!==p&&vnorm(o.name,o.city)===n&&key(o.city)!==c));
     const name=clash?p.name+' '+p.city:p.name,k=key(name);
-    if(done.has(k)||M.V.has(k))continue;done.add(k);vTown.set(k,p.city);
+    if(done.has(k)||M.V.has(k))continue;done.add(k);vTown.set(k,p.city);if(p.at)vAt.set(k,p.at);
     out.push({name,town:[p.city,p.country].filter(Boolean).join(', '),sub:''});
   }
   return out;
@@ -1108,11 +1225,11 @@ function combo(input,ul,noun,items,onPick,enterAdds,src){
     const extra=(found&&src.prep?src.prep(found):found||[]).filter(a=>{const k=key(a.name);if(have.has(k)||(r.skip&&r.skip.has(k)))return false;have.add(k);return true});
     const near=o=>{const k=key(o.v);return k.startsWith(q)||k.includes(' '+q)},exact=r.exact||extra.some(a=>key(a.name)===q);
     const rows=(extra.length?[...r.list.filter(near).slice(0,6),...extra.map(a=>({v:a.name,sub:a.sub||'',town:a.town||''})),...r.list.filter(o=>!near(o))]:r.list).slice(0,12);
-    ul.innerHTML=rows.map(o=>`<li role="option"${src.pics?' class="pic"':''} data-v="${esc(o.v)}">${src.pics?`<i class="av">${pic(o.v)}</i>`:''}<div class="nm">${esc(o.v)}${o.town||o.sub?`<small>${esc(o.town||'')}${o.town&&o.sub?' · ':''}${o.sub?`<b>${esc(o.sub)}</b>`:''}</small>`:''}</div></li>`).join('')+(wait?'<li class="wait" aria-disabled="true">Searching</li>':q&&!exact?`<li role="option" class="new" data-v="${esc(raw)}">Add “${esc(raw)}” as a new ${noun}</li>`:'');
+    ul.innerHTML=rows.map(o=>`<li role="option"${src.pic?' class="pic"':''} data-v="${esc(o.v)}">${src.pic?`<i class="av${src.sq?' sq':''}">${src.pic(o.v)}</i>`:''}<div class="nm">${esc(o.v)}${o.town||o.sub?`<small>${esc(o.town||'')}${o.town&&o.sub?' · ':''}${o.sub?`<b>${esc(o.sub)}</b>`:''}</small>`:''}</div></li>`).join('')+(wait?'<li class="wait" aria-disabled="true">Searching</li>':q&&!exact?`<li role="option" class="new" data-v="${esc(raw)}">Add “${esc(raw)}” as a new ${noun}</li>`:'');
     if(keep)for(const li of ul.children)li.classList.toggle('on',li.dataset.v===keep);
     const only=exact&&ul.children.length===1&&key(ul.children[0].dataset.v)===q;
     ul.hidden=!ul.children.length||only;input.setAttribute('aria-expanded',String(!ul.hidden));
-    if(src.pics&&!ul.hidden)fillPics(ul);
+    if(src.fill&&!ul.hidden)src.fill(ul);
     return only;
   };
   const show=()=>{
@@ -1143,7 +1260,7 @@ const artistList=(q,skip)=>({exact:M.A.has(q),skip,list:[...M.A.values()].filter
   .sort((a,b)=>(b.k.startsWith(q)-a.k.startsWith(q))||b.seen-a.seen||a.name.localeCompare(b.name))
   .map(a=>({v:a.name,sub:a.seen?'Seen: '+plural(a.seen,'time'):''}))});
 let cityAuto='';const unfill=()=>{if(cityAuto&&city.value===cityAuto)city.value='';cityAuto=''};
-const dz={find:deezer,cache:dzCache,pics:true,min:2,delay:250},ph={find:photon,cache:phCache,min:3,delay:400,ok:()=>Date.now()>phRest,prep:venueFound};
+const dz={find:deezer,cache:dzCache,pic,fill:fillPics,min:2,delay:250},ph={find:photon,cache:phCache,pic:vpic,fill:fillVpics,sq:true,min:3,delay:400,ok:()=>Date.now()>phRest,prep:venueFound};
 const hideA=combo(artist,$('opts'),'artist',q=>artistList(q),v=>{artist.value=v;hint();(f.kind.value==='wish'?notes:unsure.checked?ayear:date).focus()},false,dz);
 const hideS=combo(sup,$('supOpts'),'artist',q=>artistList(q,new Set([key(artist.value),...sups.map(key)])),v=>{addSup(v);sup.value='';sup.focus()},true,dz);
 const hideV=combo(venue,$('venOpts'),'venue',q=>({exact:M.V.has(q),list:[...M.V.values()].filter(v=>!q||v.k.includes(q)||key(v.city).includes(q)).sort((a,b)=>(b.k.startsWith(q)-a.k.startsWith(q))||b.n-a.n||a.name.localeCompare(b.name))
@@ -1331,7 +1448,7 @@ $('backup').addEventListener('click',()=>{
 });
 $('signout').addEventListener('click',e=>{
   const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove the key and gigs from this device';return}
-  b.dataset.sure='';b.textContent='Disconnect this device';if(canPush){const tk=token;curSub().then(s=>s&&savePush(null,s.endpoint,tk).catch(()=>{}).then(()=>s.unsubscribe())).catch(()=>{})}ls.del('cl.push');pb.hidden=true;ls.del('cl.key');ls.del('cl.data');ls.del('cl.img');imgs={};token='';recs=[];sha=null;askKey=false;closeForm();build();render();
+  b.dataset.sure='';b.textContent='Disconnect this device';if(canPush){const tk=token;curSub().then(s=>s&&savePush(null,s.endpoint,tk).catch(()=>{}).then(()=>s.unsubscribe())).catch(()=>{})}ls.del('cl.push');pb.hidden=true;ls.del('cl.key');ls.del('cl.data');ls.del('cl.img');ls.del('cl.vimg');imgs={};token='';recs=[];sha=null;askKey=false;closeForm();build();render();
 });
 
 /* ---------- appearance: dark unless this device has chosen light. The choice is kept on this device ---------- */
