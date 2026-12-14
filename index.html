@@ -15,31 +15,35 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0D0E12;--surface:#17181F;--pop:#1C1E26;--hi:#282A35;--line:#24262F;--edge:#2D2F3B;--text:#F2F2F5;--soft:#C9CBD6;--mute:#A0A3B1;--accent:#F2B84B;--glow:rgba(242,184,75,.24);--ring:rgba(242,184,75,.18);--btn:#F2F2F5;--ink:#0D0E12;--danger:#FF8A80;--head:"Space Grotesk",system-ui,sans-serif}
+:root{color-scheme:dark;--bg:#0D0E12;--surface:#1A1C24;--pop:#20222B;--hi:#2E313D;--line:#2B2E39;--edge:#363946;--tile:#272A34;--uptile:#3B2F14;--uptx:#F6C867;--text:#F2F2F5;--soft:#C9CBD6;--mute:#A3A6B4;--accent:#F2B84B;--onaccent:#17130A;--onsoft:#4A3A12;--ring:rgba(242,184,75,.18);--btn:#F2F2F5;--ink:#0D0E12;--danger:#FF8A80;--head:"Space Grotesk",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1040px;margin:0 auto;padding-top:calc(clamp(24px,4vw,44px) + env(safe-area-inset-top,0px));padding-bottom:calc(40px + env(safe-area-inset-bottom,0px));padding-left:max(5vw,20px,env(safe-area-inset-left,0px));padding-right:max(5vw,20px,env(safe-area-inset-right,0px))}
-h1,h2,.tally b,.stub b,.tk strong,.ar strong,.ar b,.vh strong,.vh b,.next strong{font-family:var(--head)}
-.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 40px}
-h1{margin:0;font-size:clamp(28px,4.4vw,40px);line-height:1.2;font-weight:700;letter-spacing:-.02em}
-.tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:1 1 320px;max-width:440px;margin:0;font-size:12.5px;color:var(--mute)}
-.tally span{padding:0 10px 0 16px;border-left:1px solid var(--line)}
-.tally span:first-child{padding-left:0;border-left:0}
-.tally b{display:block;font-size:26px;line-height:30px;font-weight:600;color:var(--text)}
-.next{display:grid;gap:6px;margin-top:22px;padding:20px;border:1px solid #2A2C37;border-radius:22px;background:radial-gradient(130% 150% at 100% 0%,var(--glow),transparent 62%),var(--surface)}
-.nt{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.nl{font-size:13px;font-weight:500;color:var(--soft)}
-.nc{background:var(--btn);color:var(--ink);font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;white-space:nowrap}
-.next strong{font-size:clamp(34px,6vw,46px);line-height:1.15;font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere;margin-top:2px}
-.nw{font-size:15px;font-weight:500}
-.ns{font-size:14px;color:var(--soft)}
-.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:22px}
+h1,h2,.tally b,.stub b,.tk strong,.ar strong,.ar b,.vh strong,.vh b,.next strong,.nc b{font-family:var(--head)}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 40px;padding:0 4px}
+h1{margin:0;font-size:clamp(26px,4.4vw,38px);line-height:1.2;font-weight:700;letter-spacing:-.02em}
+/* next concert: the one loud block on the page */
+.next{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:start;margin-top:14px;padding:20px;border-radius:24px;background:var(--accent);color:var(--onaccent)}
+.nl{font-size:13px;font-weight:600;color:var(--onsoft)}
+.nc{grid-row:1/3;grid-column:2;display:grid;justify-items:end;gap:2px;font-size:12px;font-weight:600;color:var(--onsoft);white-space:nowrap}
+.nc b{font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.02em;color:var(--onaccent)}
+.nc.big b{font-size:48px;line-height:48px;letter-spacing:-.03em}
+.next strong{font-size:clamp(30px,5vw,42px);line-height:1.15;font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere}
+.nw,.np,.ns{grid-column:1/-1;font-size:14.5px;line-height:21px;overflow-wrap:anywhere}
+.nw{font-weight:600;margin-top:6px}
+.ns{color:var(--onsoft)}
+.next :focus-visible{outline-color:var(--onaccent)}
+.tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 0;font-size:12px;line-height:16px;color:var(--mute)}
+.tally span{display:grid;align-content:start;gap:2px;padding:12px 12px 13px;border-radius:16px;background:var(--surface)}
+.tally b{font-size:24px;line-height:28px;font-weight:700;color:var(--text)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
 .tabs{display:flex;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:none}
-.tabs a{display:flex;align-items:center;height:44px;padding:0 12px;border-radius:999px;font-size:14px;font-weight:500;color:var(--mute);text-decoration:none;white-space:nowrap}
+.tabs a{display:flex;align-items:center;gap:7px;height:44px;padding:0 13px;border-radius:14px;font-size:14px;font-weight:500;color:var(--mute);text-decoration:none;white-space:nowrap}
+.tabs svg{flex:none;width:18px;height:18px}
 .tabs a:hover{color:var(--text)}
-.tabs a[aria-current]{background:var(--btn);color:var(--ink);font-weight:600;padding:0 15px}
+.tabs a[aria-current]{background:var(--tile);color:var(--text);font-weight:700}
 button{font:600 15px/1 Inter,system-ui,sans-serif;cursor:pointer;border-radius:999px;min-height:44px;padding:0 18px;border:1px solid var(--edge);background:none;color:var(--text)}
 button:hover{background:var(--surface)}
 button:active{transform:translateY(1px)}
@@ -53,45 +57,51 @@ button:active{transform:translateY(1px)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .note{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:18px 0 0;font-size:14px;color:var(--soft)}
 .load{margin:24px 0 0;color:var(--mute)}
-h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:17px;line-height:1.3;font-weight:600;margin:28px 0 0;padding-bottom:10px;border-bottom:1px solid var(--line)}
-h2 span{font:400 13px Inter,system-ui,sans-serif;color:var(--mute)}
+h2{font-size:17px;line-height:1.3;font-weight:600;margin:0}
+/* every section is its own card: a header strip, then rows divided by a line above each */
+.grp{margin-top:14px;padding:0 16px;border-radius:20px;background:var(--surface)}
+.grp>h2{display:flex;align-items:center;gap:10px;height:52px;font-size:16px;line-height:1}
+.grp>h2::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--mute)}
+.grp.up>h2::before{background:var(--accent)}
+.grp>h2 span{margin-left:auto;font:500 12.5px/1 Inter,system-ui,sans-serif;color:var(--mute);background:var(--tile);padding:5px 10px;border-radius:999px;white-space:nowrap}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));column-gap:40px}
-.tk{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}
-.stub{flex:none;width:54px;display:grid;gap:4px}
-.stub b{font-size:26px;line-height:26px;font-weight:700}
-.stub span{font-size:11.5px;font-weight:500;color:var(--mute);white-space:nowrap}
-.up .stub b{color:var(--accent)}
+.tk{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.stub{flex:none;width:54px;min-height:56px;padding:6px 2px;border-radius:12px;background:var(--tile);display:grid;place-content:center;justify-items:center;gap:2px}
+.stub b{font-size:20px;line-height:22px;font-weight:700}
+.stub span{font-size:10.5px;line-height:13px;font-weight:600;white-space:nowrap}
+.up .stub{background:var(--uptile);color:var(--uptx)}
 .body{flex:1;display:grid;gap:1px}
-.tk strong{font-size:17px;line-height:23px;font-weight:600;overflow-wrap:anywhere}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tk strong{font-size:16px;line-height:22px;font-weight:600;overflow-wrap:anywhere}
 .done strong{text-decoration:line-through;text-decoration-color:var(--accent);text-decoration-thickness:2px}
-.where{font-size:13.5px;line-height:19px;color:#D9DAE1;overflow-wrap:anywhere}
+.where{font-size:13.5px;line-height:19px;color:var(--soft);overflow-wrap:anywhere}
 .with,.notes{font-size:13px;line-height:18px;color:var(--mute);overflow-wrap:anywhere}
-.meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:12.5px;color:var(--mute);margin-top:6px}
-.chip{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;color:var(--accent);border:1px solid rgba(242,184,75,.45)}
-.stamp{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#23252F;color:var(--accent)}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;font-size:12.5px;line-height:18px;color:var(--mute);margin-top:3px}
+.meta .st{flex:1 1 100%}
+.chip,.stamp{flex:none;font-size:12px;line-height:16px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--uptile);color:var(--uptx);white-space:nowrap}
 .stamp::before{content:"\2713\00a0"}
-.ed{flex:none;width:44px;height:44px;margin-right:-14px;padding:0;border:0;color:#7F8394;display:grid;place-items:center}
+.ed{flex:none;width:44px;height:44px;margin-right:-12px;padding:0;border:0;color:var(--mute);display:grid;place-items:center}
 .ed:hover{background:none;color:var(--text)}
-.ar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--line)}
-.ar strong,.vh strong{font-size:17px;line-height:23px;font-weight:600;overflow-wrap:anywhere}
+.ar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:baseline;padding:14px 0;border-top:1px solid var(--line)}
+.ar strong,.vh strong{font-size:16px;line-height:22px;font-weight:600;overflow-wrap:anywhere}
 .ar b,.vh b{font-size:22px;line-height:1;font-weight:600}
 .ar b small,.vh b small{font:400 12.5px Inter,system-ui,sans-serif;color:var(--mute);margin-left:5px}
-.track{grid-column:1/-1;height:4px;border-radius:2px;background:var(--line)}
-.track i{display:block;height:100%;border-radius:2px;background:var(--accent)}
+.track{grid-column:1/-1;height:5px;border-radius:3px;background:var(--tile)}
+.track i{display:block;height:100%;border-radius:3px;background:var(--accent)}
 .sub{grid-column:1/-1;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
-.vbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-top:22px}
+.vbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-top:14px}
 .vbar .field{flex:1 1 220px}
 .vbar button{min-height:52px}
 .vlist{display:grid}
-.vr{border-bottom:1px solid var(--line)}
+.vr{border-top:1px solid var(--line)}
 .vh{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:baseline;text-align:left;border:0;border-radius:0;padding:14px 0;font:inherit}
 .vh:hover{background:none}
 .vh strong{display:block}
-.vn span{font-size:13.5px;color:#D9DAE1}
+.vn span{font-size:13.5px;color:var(--soft)}
 .vm{grid-column:1/-1;font-size:13px;font-weight:500;color:var(--soft);text-decoration:underline;text-underline-offset:3px}
-.vr .grid{grid-template-columns:minmax(0,1fr);background:var(--surface);border-radius:16px;padding:0 16px;margin-bottom:14px}
-.vr .tk:last-child{border-bottom:0}
-.empty{border:1px solid var(--line);background:var(--surface);border-radius:22px;padding:clamp(22px,5vw,36px);max-width:620px;margin-top:24px}
+.vr .grid{grid-template-columns:minmax(0,1fr);background:var(--bg);border-radius:14px;padding:0 14px;margin-bottom:14px}
+.vr .tk:first-child{border-top:0}
+.empty{background:var(--surface);border-radius:20px;padding:clamp(22px,5vw,36px);max-width:620px;margin-top:14px}
 .empty h2{margin:0 0 8px;padding:0;border:0;font-size:22px}
 .empty p{margin:0 0 18px;max-width:52ch;color:var(--soft)}
 .panel{display:grid;gap:18px;scroll-margin-top:12px}
@@ -152,14 +162,21 @@ h2 span{font:400 13px Inter,system-ui,sans-serif;color:var(--mute)}
 .acts{display:grid;gap:8px;margin-top:6px}
 #save{min-height:56px;font-size:16px;box-shadow:0 10px 28px rgba(0,0,0,.45)}
 #del{border-color:transparent;color:var(--danger)}
-footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;font-size:13px;color:var(--mute)}
-footer span{margin-right:auto}
-footer button{border:0;border-radius:4px;padding:0;font-size:13px;font-weight:500;color:var(--soft);text-decoration:underline;text-underline-offset:3px}
-footer button:hover{background:none;color:var(--text)}
+footer{margin-top:14px;padding:0 16px;border-radius:20px;background:var(--surface);display:grid;font-size:13px;color:var(--mute)}
+footer span{display:flex;align-items:center;min-height:48px}
+footer button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:10px 0;border:0;border-top:1px solid var(--line);border-radius:0;font-size:14px;line-height:1.3;font-weight:500;color:var(--text);text-align:left}
+footer button::after{content:"";flex:none;width:7px;height:7px;margin-right:4px;border-top:2px solid var(--mute);border-right:2px solid var(--mute);transform:rotate(45deg)}
+footer button:hover{background:none;color:var(--soft)}
 #toast{color:var(--ink);position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--btn);font-size:14px;font-weight:600;padding:12px 18px;border-radius:999px;text-align:center;box-shadow:0 10px 28px rgba(0,0,0,.45)}
-@media(max-width:600px){.bar>button{flex:1 1 100%}
-#addBtn{position:fixed;z-index:8;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));flex:none;min-height:56px;padding:0 22px 0 18px;font-size:16px;box-shadow:0 10px 28px rgba(0,0,0,.45)}
-#toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}.wrap{padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}}
+/* phone: the four views sit in a bar along the bottom, with the add button floating above it */
+@media(max-width:600px){.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:calc(168px + env(safe-area-inset-bottom,0px))}
+.bar{margin:0}
+.tabs{position:fixed;z-index:7;left:0;right:0;bottom:0;max-width:none;overflow:visible;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
+.tabs a{flex:1;flex-direction:column;justify-content:center;gap:3px;height:56px;padding:0;font-size:11px}
+.tabs svg{width:22px;height:22px}
+#addBtn{position:fixed;z-index:8;right:16px;bottom:calc(91px + env(safe-area-inset-bottom,0px));flex:none;min-height:56px;padding:0 22px 0 18px;font-size:16px;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+#toast{bottom:calc(163px + env(safe-area-inset-bottom,0px))}
+.adding .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}.adding #toast{bottom:calc(18px + env(safe-area-inset-bottom,0px))}}
 @media(prefers-reduced-motion:no-preference){.anim .tk,.anim .ar,.anim .vr{animation:in .25s ease-out both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style>
 </head>
@@ -167,7 +184,6 @@ footer button:hover{background:none;color:var(--text)}
 <div class="wrap">
   <header class="top">
     <h1>Concert log</h1>
-    <p class="tally"><span><b id="nSeen">0</b>gigs been to</span><span><b id="nArt">0</b>artists seen</span><span><b id="nWish">0</b>on the bucket list</span></p>
   </header>
 
   <section class="panel" id="setup" hidden>
@@ -189,8 +205,9 @@ footer button:hover{background:none;color:var(--text)}
 
   <div id="app" hidden>
     <section class="next" id="next" aria-label="Next concert" hidden></section>
+    <p class="tally"><span><b id="nSeen">0</b>gigs been to</span><span><b id="nArt">0</b>artists seen</span><span><b id="nWish">0</b>on the bucket list</span></p>
     <div class="bar">
-      <nav class="tabs" aria-label="Views"><a href="#gigs">Gigs</a><a href="#bucket-list">Bucket list</a><a href="#artists">Artists</a><a href="#stadiums">Stadiums</a></nav>
+      <nav class="tabs" aria-label="Views"><a href="#gigs"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 3"/></svg>Gigs</a><a href="#bucket-list"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/></svg>Bucket list</a><a href="#artists"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Artists</a><a href="#stadiums"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/></svg>Stadiums</a></nav>
       <button class="go" id="addBtn" type="button">Add a gig</button>
     </div>
     <p class="note" id="note" hidden></p>
@@ -366,8 +383,8 @@ function ticket(g,cls,bare){
   const chip=up&&!g.approx?`<span class="chip">${days<1?'In '+left(g):days===1?'Tomorrow':'In '+days+' days'}</span>`:'';
   const stub=g.approx?`<b>~</b><span>${esc(g.approx==='year'?g.date.slice(0,4):my(g.date))}</span>`:`<b>${+g.date.slice(8)}</b><span>${esc(my(g.date))}</span>`;
   return `<div class="tk${up?' up':''}${cls?' '+cls:''}"><span class="stub">${stub}</span>
-<span class="body"><strong>${esc(g.artist)}</strong>${where?`<span class="where">${esc(where)}</span>`:''}${g.support.length?`<span class="with">With ${esc(g.support.join(', '))}</span>`:''}${g.notes?`<span class="notes">${esc(g.notes)}</span>`:''}
-<span class="meta">${chip}<span>${nth}</span>${g.approx?'<span>Date is a guess</span>':''}${g.fromBucket?'<span class="stamp">Bucket list ticked off</span>':''}</span></span>
+<span class="body"><span class="hd"><strong>${esc(g.artist)}</strong>${chip}</span>${where?`<span class="where">${esc(where)}</span>`:''}${g.support.length?`<span class="with">With ${esc(g.support.join(', '))}</span>`:''}${g.notes?`<span class="notes">${esc(g.notes)}</span>`:''}
+<span class="meta"><span>${nth}</span>${g.approx?'<span>Date is a guess</span>':''}${g.fromBucket?'<span class="stamp">Bucket list ticked off</span>':''}</span></span>
 <button class="ed" type="button" data-id="${esc(g.id)}" aria-label="Edit ${esc(g.artist)}, ${esc(when(g))}">${CHEV}</button></div>`;
 }
 
@@ -375,7 +392,7 @@ const views={
   gigs(){
     if(!M.dated.length)return empty('No gigs logged yet','Add the first one you remember. Every artist you add is saved to the dropdown, so the next time you see them it is one tap and their count goes up.','Add a gig');
     let h='';const by={};
-    if(M.up.length)h+=`<section class="grp"><h2>Coming up<span>${M.up.length} booked</span></h2><div class="grid">${M.up.map(g=>ticket(g)).join('')}</div></section>`;
+    if(M.up.length)h+=`<section class="grp up"><h2>Coming up<span>${M.up.length} booked</span></h2><div class="grid">${M.up.map(g=>ticket(g)).join('')}</div></section>`;
     for(const g of M.seen)(by[g.date.slice(0,4)]??=[]).push(g);
     for(const y of Object.keys(by).sort().reverse())h+=`<section class="grp"><h2>${esc(y)}<span>${plural(by[y].length,'gig')}</span></h2><div class="grid">${by[y].reverse().map(g=>ticket(g)).join('')}</div></section>`;
     return h;
@@ -384,29 +401,29 @@ const views={
     const done=M.dated.filter(g=>g.fromBucket).reverse();
     if(!M.wishes.length&&!done.length)return empty('Nobody on the bucket list yet','Add the artists you want to see with Want to go. When you book one, add the date and it gets ticked off here.','Add to the bucket list','wish');
     let h='';
-    if(M.wishes.length)h+=`<h2>Still to see<span>${M.wishes.length}</span></h2><div class="grid">${M.wishes.map(g=>{const a=M.A.get(key(g.artist));
+    if(M.wishes.length)h+=`<section class="grp"><h2>Still to see<span>${M.wishes.length}</span></h2><div class="grid">${M.wishes.map(g=>{const a=M.A.get(key(g.artist));
       return `<div class="tk"><span class="body"><strong>${esc(g.artist)}</strong>${g.notes?`<span class="notes">${esc(g.notes)}</span>`:''}
-<span class="meta"><span>${a.seen?'Seen '+times(a.seen)+(a.head?' already':' as a support act'):a.next?'Booked, not seen yet':'Never seen live'}</span><button class="go sm" type="button" data-book="${esc(g.id)}">Booked it</button><a class="lk" href="https://www.ticketmaster.co.uk/search?q=${encodeURIComponent(g.artist)}" target="_blank" rel="noopener noreferrer" aria-label="Find tour dates for ${esc(g.artist)} on Ticketmaster, opens in a new tab">Tour dates${OUT}</a></span></span>
-<button class="ed" type="button" data-id="${esc(g.id)}" aria-label="Edit ${esc(g.artist)}">${CHEV}</button></div>`}).join('')}</div>`;
-    if(done.length)h+=`<h2>Ticked off<span>${done.length}</span></h2><div class="grid">${done.map(g=>ticket(g,'done')).join('')}</div>`;
+<span class="meta"><span class="st">${a.seen?'Seen '+times(a.seen)+(a.head?' already':' as a support act'):a.next?'Booked, not seen yet':'Never seen live'}</span><button class="go sm" type="button" data-book="${esc(g.id)}">Booked it</button><a class="lk" href="https://www.ticketmaster.co.uk/search?q=${encodeURIComponent(g.artist)}" target="_blank" rel="noopener noreferrer" aria-label="Find tour dates for ${esc(g.artist)} on Ticketmaster, opens in a new tab">Tour dates${OUT}</a></span></span>
+<button class="ed" type="button" data-id="${esc(g.id)}" aria-label="Edit ${esc(g.artist)}">${CHEV}</button></div>`}).join('')}</div></section>`;
+    if(done.length)h+=`<section class="grp"><h2>Ticked off<span>${done.length}</span></h2><div class="grid">${done.map(g=>ticket(g,'done')).join('')}</div></section>`;
     return h;
   },
   artists(){
     const as=[...M.A.values()].sort((a,b)=>b.seen-a.seen||a.name.localeCompare(b.name));
     if(!as.length)return empty('No artists yet','Every artist you add shows up here with how many times you have seen them.','Add a gig');
     const max=Math.max(1,...as.map(a=>a.seen));
-    return `<h2>Times seen<span>${plural(as.length,'artist')}</span></h2><div class="grid">${as.map(a=>{
+    return `<section class="grp"><h2>Times seen<span>${plural(as.length,'artist')}</span></h2><div class="grid">${as.map(a=>{
       const l=a.last,sub=[a.seen?(a.sup?(a.head?a.head+' headlining, ':'')+a.sup+' as support':'Headlining'+(a.seen>1?' every time':'')):'',
         l?'Last seen '+when(l.g)+(l.g.venue?' at '+l.g.venue:'')+(l.role==='sup'?', supporting '+l.g.artist:''):'',a.next?'Booked for '+when(a.next):'',a.wish?'On the bucket list':''].filter(Boolean).join('. ');
-      return `<div class="ar"><strong>${esc(a.name)}</strong><b>${a.seen}<small>${a.seen===1?'time':'times'}</small></b><span class="track"><i style="width:${Math.round(a.seen/max*100)}%"></i></span><span class="sub">${esc(sub)}</span></div>`}).join('')}</div>`;
+      return `<div class="ar"><strong>${esc(a.name)}</strong><b>${a.seen}<small>${a.seen===1?'time':'times'}</small></b><span class="track"><i style="width:${Math.round(a.seen/max*100)}%"></i></span><span class="sub">${esc(sub)}</span></div>`}).join('')}</div></section>`;
   },
   venues(){
     const all=[...M.V.values()].filter(v=>v.seen),q=key(vq);
     if(!all.length)return empty('No stadiums yet','Every venue from a gig you have been to shows up here, ranked by how many times you have been.','Add a gig');
     const rows=all.filter(v=>!q||v.k.includes(q)||key(v.city).includes(q)).sort((a,b)=>(vdesc?b.seen-a.seen:a.seen-b.seen)||a.name.localeCompare(b.name)),max=Math.max(...all.map(v=>v.seen));
     if(!rows.length)return `<p class="load">No stadium matches “${esc(vq.trim())}”.</p>`;
-    return `<h2>Stadiums<span>${rows.length===all.length?plural(all.length,'place'):rows.length+' of '+all.length}</span></h2><div class="vlist">${rows.map(v=>{const open=vopen===v.k;
-      return `<div class="vr"><button type="button" class="vh" data-venue="${esc(v.k)}" aria-expanded="${open}"><span class="vn"><strong>${esc(v.name)}</strong>${v.city&&!v.k.includes(key(v.city))?`<span>${esc(v.city)}</span>`:''}</span><b>${v.seen}<small>${v.seen===1?'visit':'visits'}</small></b><span class="track"><i style="width:${Math.round(v.seen/max*100)}%"></i></span><span class="vm">${open?'Hide the gigs':'Show the '+plural(v.gigs.length,'gig')+' here'}</span></button>${open?`<div class="grid">${[...v.gigs].reverse().map(g=>ticket(g,'',true)).join('')}</div>`:''}</div>`}).join('')}</div>`;
+    return `<section class="grp"><h2>Stadiums<span>${rows.length===all.length?plural(all.length,'place'):rows.length+' of '+all.length}</span></h2><div class="vlist">${rows.map(v=>{const open=vopen===v.k;
+      return `<div class="vr"><button type="button" class="vh" data-venue="${esc(v.k)}" aria-expanded="${open}"><span class="vn"><strong>${esc(v.name)}</strong>${v.city&&!v.k.includes(key(v.city))?`<span>${esc(v.city)}</span>`:''}</span><b>${v.seen}<small>${v.seen===1?'visit':'visits'}</small></b><span class="track"><i style="width:${Math.round(v.seen/max*100)}%"></i></span><span class="vm">${open?'Hide the gigs':'Show the '+plural(v.gigs.length,'gig')+' here'}</span></button>${open?`<div class="grid">${[...v.gigs].reverse().map(g=>ticket(g,'',true)).join('')}</div>`:''}</div>`}).join('')}</div></section>`;
   }
 };
 
@@ -420,7 +437,9 @@ function render(){
   const nx=first?null:M.up[0],nb=$('next');
   if(nx){
     const d=Math.round((Date.parse(nx.date)-Date.parse(M.t))/864e5),p=place(nx),day=nx.approx?'':new Date(+nx.date.slice(0,4),+nx.date.slice(5,7)-1,+nx.date.slice(8)).toLocaleDateString('en-GB',{weekday:'long'})+' ';
-    nb.innerHTML=`<div class="nt"><span class="nl">Next concert</span><span class="nc">${nx.approx?'Date is a guess':d<1?left(nx)+' to go':d===1?'Tomorrow':d+' days to go'}</span></div><strong>${esc(nx.artist)}</strong><span class="nw">${esc(day+cap(when(nx)))}${nx.approx?'':', '+tm(nx)}${p?' · '+esc(p):''}</span><span class="ns">${nx.support.length?'With '+esc(nx.support.join(', ')):'No support acts added yet'}</span>`;
+    /* the countdown: a big number of days, or the same words as before when it is not a whole number of days */
+    const cd=nx.approx?['','Date is a guess']:d<1?[left(nx),'to go']:d===1?['Tomorrow','']:[d,'days to go'];
+    nb.innerHTML=`<span class="nl">Next concert</span><span class="nc${d>1&&!nx.approx?' big':''}">${cd[0]?`<b>${cd[0]}</b>`:''}${cd[1]}</span><strong>${esc(nx.artist)}</strong><span class="nw">${esc(day+cap(when(nx)))}${nx.approx?'':', '+tm(nx)}</span>${p?`<span class="np">${esc(p)}</span>`:''}<span class="ns">${nx.support.length?'With '+esc(nx.support.join(', ')):'No support acts added yet'}</span>`;
   }
   nb.hidden=!nx;
   list.innerHTML=first?'<p class="load">Loading your gigs</p>':views[v]();
