@@ -238,6 +238,8 @@ button.bx:hover{background:var(--c)}
 .ac{font-size:13px;font-weight:600;color:var(--soft)}
 /* a stadium's photo is wider than it is tall. With no photo the box keeps its colour and initials */
 .art.ph{aspect-ratio:4/3}
+.art .vd{display:block;width:min(62%,190px)}
+.vd svg{display:block;width:100%;height:auto}
 .bw.open .art.ph{aspect-ratio:1}
 .hl{font-weight:600;color:var(--accent)}
 .bw.open .bx{min-height:0}
@@ -315,7 +317,9 @@ span.nv{visibility:hidden}
 .opts li.pic{justify-content:flex-start;min-height:56px}
 .av{flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--tile);display:grid;place-items:center;font:600 15px var(--head);color:var(--mute)}
 .av img{display:block;width:100%;height:100%;object-fit:cover}
-.av.sq{border-radius:11px}
+.av.sq{border-radius:11px;position:relative}
+.av.sq svg{width:28px;height:auto;stroke-width:5.5;color:var(--soft)}
+.av.sq img{position:absolute;inset:0}
 .nm{display:grid;gap:1px}
 .nm small{font-size:12.5px;font-weight:400;color:var(--mute)}
 .nm small b{font-weight:500;color:var(--accent)}
@@ -791,7 +795,9 @@ async function venuePic(name,town,at){
 /* the saved photo in the size asked for. Wikipedia makes its pictures in set widths: 120 for the search list, 500 for boxes, 960 for the large one */
 const vsrc=(k,w)=>{const u=VPIN.has(k)?VPIN.get(k):vpics[k]&&vpics[k].u||(vFound.get(k)||{}).u||'';return u?u.replace(/\/\d+px-/,'/'+(w||500)+'px-'):''};
 const vart=(k,w)=>{const u=vsrc(k,w),b=vsrc(k,500);return u?`<img src="${esc(u)}"${b!==u?` data-s="${esc(b)}"`:''} alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.s){this.src=this.dataset.s;delete this.dataset.s}else this.remove()">`:''};
-const vface=(v,ph)=>`<span class="art${ph?' ph':''} k${v.c}" data-vart="${esc(v.k)}"><i>${esc(ini(v.name))}</i>${vart(v.k)}</span>`;
+/* a stadium with no photo gets a drawing of one, an arena under two spotlights, in the box's own colours */
+const VDRAW='<svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 74 44 8h14L34 74zM110 74 76 8H62l24 66z" fill="currentColor" stroke="none" opacity=".1"/><path d="M16 74V52q44-26 88 0v22z" fill="currentColor" fill-opacity=".14"/><path d="M6 74h108M16 60q44-22 88 0M34 74V61M48 74V57M72 74V57M86 74V61M60 39V25l11 4-11 4"/><path d="M54 74V64h12v10" fill="currentColor" fill-opacity=".3"/></svg>';
+const vface=(v,ph)=>`<span class="art${ph?' ph':''} k${v.c}" data-vart="${esc(v.k)}"><i class="vd">${VDRAW}</i>${vart(v.k)}</span>`;
 /* the large photo on a gig's page says where it is from */
 const vph=k=>{const u=vsrc(k,960),t=!VPIN.has(k)&&vpics[k]&&vpics[k].t;return u?vart(k,960)+(t?`<figcaption><a href="https://en.wikipedia.org/wiki/${encodeURIComponent(String(t).replace(/ /g,'_'))}" target="_blank" rel="noopener noreferrer">Photo: Wikipedia</a></figcaption>`:''):''};
 function fillVart(){
@@ -920,7 +926,7 @@ function slides(y){
   const vs=[...vc].sort((a,b)=>b[1]-a[1]||a[0].name.localeCompare(b[0].name)),newV=vs.filter(([v])=>{const f=v.gigs.find(g=>was.has(g));return f&&f.date.slice(0,4)===y});
   if(vs.length>1)add('Where',`<b>${vs.length}</b> stadiums${newV.length&&!firstYear?`, ${newV.length===vs.length?'all':newV.length} of them new`:''}`,wall(vs.map(([v,c])=>({a:v,note:c>1?plural(c,'gig'):''})),{f:vface}),vs[0][1]>1&&vs[1][1]<vs[0][1]?`${esc(vs[0][0].name)} ${all?'has seen':'saw'} the most of you: ${vs[0][1]} gigs`:'');
   else if(vs.length===1){const v=vs[0][0],been=v.gigs.filter(g=>was.has(g)&&(all||g.date.slice(0,4)<=y)).length,town=v.city&&!key(v.name).includes(key(v.city))?esc(v.city):'';
-    const vh=vsrc(v.k)?`<div class="hero">${vface(v)}</div>`:'';
+    const vh=`<div class="hero">${vface(v)}</div>`;
     if(n>1)add('Where',`Every gig ${all?'has been':'was'} at ${nm(v)}`,vh,town);
     else if(newV.length&&!firstYear)add('Where',`A new stadium: ${nm(v)}`,vh,town);
     else if(been>1)add('Where',`Back at ${nm(v)}`,vh,`Your ${ord(been)} time there`)}
@@ -1171,7 +1177,7 @@ function fillArt(){
   Promise.all(ks.map(k=>{tried.add(k);return deezer(k).then(drop).catch(()=>{})})).then(()=>{artBusy=false;fillArt()});
 }
 /*<vl>*/
-const vpic=n=>{const u=vsrc(key(n),120);return u?`<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:esc(String(n).trim().charAt(0).toUpperCase())};
+const vpic=n=>{const u=vsrc(key(n),120);return (u?`<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:'')+VDRAW};
 /* the stadiums in the search list that have not been looked up yet are all asked about in one go. Only the exact page is taken here: the fuller search is kept for stadiums that end up in the log */
 function fillVpics(ul){
   const rows=[...ul.querySelectorAll('li.pic')].map(li=>{const k=key(li.dataset.v),v=M.V.get(k);return {k,name:li.dataset.v,town:v?v.city:vTown.get(k)||''}}).filter(r=>!VPIN.has(r.k)&&!vpics[r.k]&&!vAsked.has(r.k)).slice(0,10);
