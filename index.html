@@ -207,7 +207,18 @@ h2{font-size:17px;line-height:1.3;font-weight:600;margin:0}
 .where{font-size:13px;line-height:18px;color:var(--soft);overflow-wrap:anywhere}
 .with,.notes{font-size:12.5px;line-height:17px;color:var(--mute);overflow-wrap:anywhere}
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12px;line-height:17px;color:var(--mute);margin-top:2px}
-.meta .bstat{flex:1 1 100%}
+/* the bucket list: one card for each act still to see, its picture down the left side */
+.wishes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.wish{display:flex;align-items:stretch;border-radius:20px;background:var(--surface);box-shadow:var(--cardsh);overflow:hidden}
+.wish .art{width:116px;aspect-ratio:auto;min-height:132px;font-size:30px}
+.wi{flex:1;display:grid;align-content:center;gap:2px;padding:6px 4px 14px 14px}
+.wi .hd{align-items:flex-start}
+.wi strong{padding-top:10px;font-family:var(--head);font-size:19px;line-height:1.2;font-weight:700;overflow-wrap:anywhere}
+.wish .ed{margin:0;border-radius:50%;background:none;color:var(--mute)}
+.wi .bstat{font-size:13px;line-height:18px;color:var(--mute)}
+.wi .bstat.hl{color:var(--accent)}
+.wi .notes{padding-right:10px}
+.wa{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;padding-right:10px}
 .chip{flex:none;font-size:12px;line-height:16px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--tile);color:var(--accent);white-space:nowrap}
 .stamp{font-weight:600;color:var(--accent)}
 .stamp::before{content:"\2713\00a0"}
@@ -354,7 +365,7 @@ footer>button:hover{background:none;color:var(--text)}
 #toast{bottom:calc(var(--nav) + 88px + env(safe-area-inset-bottom,0px))}
 .adding .wrap{padding-bottom:calc(40px + var(--nav) + env(safe-area-inset-bottom,0px))}.adding #toast{bottom:calc(var(--nav) + 16px + env(safe-area-inset-bottom,0px))}}
 @media(min-width:700px){.months{grid-template-columns:repeat(6,minmax(0,1fr))}}
-@media(prefers-reduced-motion:no-preference){.anim .tk,.anim .bw,.anim .mo,.anim .ps{animation:in .25s ease-out both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+@media(prefers-reduced-motion:no-preference){.anim .tk,.anim .wish,.anim .bw,.anim .mo,.anim .ps{animation:in .25s ease-out both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style>
 </head>
 <body>
@@ -1045,10 +1056,10 @@ ${home&&!homeEdit?`<p class="src">Miles are measured from ${esc(home.name)}. <bu
     const done=M.dated.filter(g=>g.fromBucket).reverse();
     if(!M.wishes.length&&!done.length)return empty('Nobody on the bucket list yet','Add the artists you want to see with Want to go. When you book one, add the date and it gets ticked off here.','Add to the bucket list','wish');
     let h='';
-    if(M.wishes.length)h+=`<section class="grp"><h2>Still to see<span>${M.wishes.length}</span></h2><div class="grid">${M.wishes.map(g=>{const a=M.A.get(key(g.artist));
-      return `<div class="tk"><span class="body"><strong>${esc(g.artist)}</strong>${g.notes?`<span class="notes">${esc(g.notes)}</span>`:''}
-<span class="meta"><span class="bstat">${a.seen?'Seen '+times(a.seen)+(a.head?' already':' as a support act'):a.next?'Booked, not seen yet':'Never seen live'}</span><button class="go sm" type="button" data-book="${esc(g.id)}">Booked it</button><a class="lk" href="https://www.ticketmaster.co.uk/search?q=${encodeURIComponent(g.artist)}" target="_blank" rel="noopener noreferrer" aria-label="Find tour dates for ${esc(g.artist)} on Ticketmaster, opens in a new tab">Tour dates${OUT}</a></span></span>
-<button class="ed" type="button" data-id="${esc(g.id)}" aria-label="Edit ${esc(g.artist)}">${CHEV}</button></div>`}).join('')}</div></section>`;
+    if(M.wishes.length)h+=`<section class="grp"><h2>Still to see<span>${M.wishes.length}</span></h2><div class="wishes">${M.wishes.map(g=>{const a=M.A.get(key(g.artist));
+      return `<div class="wish">${face(a)}<span class="wi"><span class="hd"><strong>${esc(g.artist)}</strong><button class="ed" type="button" data-id="${esc(g.id)}" aria-label="Edit ${esc(g.artist)}">${DOTS}</button></span>
+<span class="bstat${a.next?' hl':''}">${a.seen?'Seen '+times(a.seen)+(a.head?' already':' as a support act'):a.next?'Booked, not seen yet':'Never seen live'}</span>${g.notes?`<span class="notes">${esc(g.notes)}</span>`:''}
+<span class="wa"><button class="go sm" type="button" data-book="${esc(g.id)}">Booked it</button><a class="lk" href="https://www.ticketmaster.co.uk/search?q=${encodeURIComponent(g.artist)}" target="_blank" rel="noopener noreferrer" aria-label="Find tour dates for ${esc(g.artist)} on Ticketmaster, opens in a new tab">Tour dates${OUT}</a></span></span></div>`}).join('')}</div></section>`;
     if(done.length)h+=`<section class="grp"><h2>Ticked off<span>${done.length}</span></h2><div class="grid">${done.map(g=>ticket(g,'done')).join('')}</div></section>`;
     return h;
   },
