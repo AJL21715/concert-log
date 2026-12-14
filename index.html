@@ -75,6 +75,22 @@ h1{margin:0;font-size:clamp(30px,4.4vw,40px);line-height:1.2;font-weight:800;let
 .map{display:block;width:100%;height:clamp(220px,62vw,340px);border:0;border-radius:18px;background:var(--surface)}
 .da{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
 .da button{min-height:50px}
+/* a year's recap: four numbers, a sticker for every act seen, a few facts, and a picture of it all to save */
+.grp.yr>h2 .lk{font-family:Inter,system-ui,sans-serif;letter-spacing:0;align-self:center}
+.rcp{display:grid;gap:14px;max-width:680px}
+.rcp .bk{justify-self:start}
+.rcp .mt{margin:0}
+.rs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rb{display:grid;align-content:start;gap:2px;padding:12px 10px 11px;border-radius:18px;background:var(--c);color:var(--pink);font-size:12px;line-height:15px;font-weight:600}
+.rb b{font:800 30px/32px var(--head)}
+.rcp h3{margin:6px 4px -4px;font:800 18px/24px var(--head)}
+.stk{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px 10px}
+.sk{display:grid;align-content:start;gap:1px;font-size:11.5px;line-height:15px;color:var(--mute)}
+.sk .art{border-radius:16px;overflow:hidden;font-size:28px;margin-bottom:5px}
+.sk b{font-size:13px;line-height:17px;font-weight:600;color:var(--text);overflow-wrap:anywhere}
+.src{margin:2px 4px 0;font-size:12.5px;line-height:18px;color:var(--mute)}
+.src a{color:var(--accent)}
+.rpic{display:block;width:100%;max-width:360px;justify-self:center;border-radius:18px;border:1px solid var(--line)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:50px;padding:0 18px;border-radius:999px;font:600 15px/1 Inter,system-ui,sans-serif;text-decoration:none}
 button{font:600 15px/1 Inter,system-ui,sans-serif;cursor:pointer;border-radius:999px;min-height:44px;padding:0 18px;border:1px solid var(--edge);background:none;color:var(--text)}
 button:hover{background:var(--surface)}
@@ -460,7 +476,9 @@ function build(){
 const calMonth=()=>(location.hash.match(/^#calendar-(\d{4}-\d\d)$/)||[])[1]||'';
 /* a gig you are going to has its own page, #gig- and its id */
 const gigOpen=()=>{const m=location.hash.match(/^#gig-(.+)$/);if(!m)return null;let id=m[1];try{id=decodeURIComponent(id)}catch(e){}return M.up.find(g=>g.id===id)||null};
-const view=()=>location.hash==='#calendar'||calMonth()?'cal':gigOpen()?'gig':({'#bucket-list':'bucket','#artists':'artists','#stadiums':'venues'}[location.hash]||'gigs');
+/* a year you went to gigs in has a recap, #recap-2026 */
+const recapYear=()=>{const y=(location.hash.match(/^#recap-(\d{4})$/)||[])[1];return y&&M.seen.some(g=>g.date.slice(0,4)===y)?y:''};
+const view=()=>location.hash==='#calendar'||calMonth()?'cal':gigOpen()?'gig':recapYear()?'recap':({'#bucket-list':'bucket','#artists':'artists','#stadiums':'venues'}[location.hash]||'gigs');
 const months=()=>{const y=+M.t.slice(0,4),m=+M.t.slice(5,7)-1;return Array.from({length:12},(_,i)=>{const d=new Date(y,m+i,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)})};
 const calOpen=()=>{const c=calMonth();return months().includes(c)?c:''};
 const mname=k=>LMON[+k.slice(5)-1]+' '+k.slice(0,4);
@@ -488,13 +506,114 @@ function pass(g,i,mode){
   return `<div class="ps${['',' c1',' c2'][i%3]}${big?' first':''}">${inner}${g.notes&&!mode?`<span class="px">${esc(g.notes)}</span>`:''}<div class="pf">${meta}${mode?'':`<a class="ed" href="#gig-${encodeURIComponent(g.id)}" aria-label="Details for ${what}">${CHEV}</a>`}</div></div>`;
 }
 
+/* everything a year's recap shows, worked out from the gigs you went to that year */
+const andList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+function recap(y){
+  const gs=M.seen.filter(g=>g.date.slice(0,4)===y);if(!gs.length)return null;
+  const acts=new Map(),ven=new Map(),mon=Array(12).fill(0),was=new Set(M.seen);
+  for(const g of gs){
+    if(g.approx!=='year')mon[+g.date.slice(5,7)-1]++;
+    const done=new Set();
+    for(const [n,role] of [[g.artist,'head'],...g.support.map(s=>[s,'sup'])]){
+      const a=M.A.get(key(n));if(!a||done.has(a.k))continue;done.add(a.k);
+      const o=acts.get(a.k)||{a,n:0,head:0};o.n++;if(role==='head')o.head++;acts.set(a.k,o);
+    }
+    const v=M.V.get(key(g.venue));if(v)ven.set(v.k,v);
+  }
+  const firstYear=l=>{const x=l.find(x=>was.has(x.g||x));return x?(x.g||x).date.slice(0,4):''};
+  const seenActs=[...acts.values()].sort((a,b)=>b.n-a.n||b.head-a.head||a.a.name.localeCompare(b.a.name));
+  for(const o of seenActs)o.isNew=firstYear(o.a.all)===y;
+  const newV=[...ven.values()].filter(v=>firstYear(v.gigs)===y).map(v=>v.name),top=seenActs[0].n,most=seenActs.filter(o=>o.n===top).map(o=>o.a.name),busy=Math.max(...mon);
+  const day=g=>g.approx?cap(when(g)):+g.date.slice(8)+' '+MON[+g.date.slice(5,7)-1],ticked=gs.filter(g=>g.fromBucket).map(g=>g.artist);
+  const facts=[];
+  if(top>1&&most.length<4)facts.push(['Most seen',andList(most)+', '+times(top)+(most.length>1?' each':'')]);
+  if(busy>1)facts.push(['Busiest month',andList(mon.map((n,i)=>n===busy?LMON[i]:'').filter(Boolean))+', '+plural(busy,'gig')+(mon.filter(n=>n===busy).length>1?' each':'')]);
+  if(newV.length)facts.push([newV.length===1?'New stadium':'New stadiums',andList(newV)]);
+  if(ticked.length)facts.push(['Bucket list',andList(ticked)+' ticked off']);
+  if(gs.length>1)facts.push(['First gig',gs[0].artist+', '+day(gs[0])],['Last gig',gs[gs.length-1].artist+', '+day(gs[gs.length-1])]);
+  const nw=seenActs.filter(o=>o.isNew).length;
+  return {y,gigs:gs,acts:seenActs,facts,stats:[[gs.length,gs.length===1?'gig':'gigs'],[seenActs.length,seenActs.length===1?'act seen':'acts seen'],[ven.size,ven.size===1?'stadium':'stadiums'],[nw,nw===1?'new act':'new acts']]};
+}
+/*<pic>*/
+/* the recap as a picture: drawn on a canvas from plain values, so it looks the same on any device and in either theme */
+function recapCanvas(R){
+  const W=1080,P=64,COLS=4,GAP=22,CELL=(W-2*P-GAP*(COLS-1))/COLS,KS=['#FFD166','#9BE7C4','#B8C0FF','#FFB59E','#F5B4DC'],INK='#14161C';
+  const HEAD='"Bricolage Grotesque",system-ui,sans-serif',BODY='Inter,system-ui,sans-serif',NAME='600 27px '+BODY,FACT='600 30px '+BODY;
+  const acts=R.acts.slice(0,R.acts.length>12?11:12),more=R.acts.length-acts.length,rows=Math.ceil((acts.length+(more?1:0))/COLS),facts=R.facts.slice(0,6);
+  const c=document.createElement('canvas');c.width=W;
+  let x=c.getContext('2d');
+  const box=(l,t,w,h,r)=>{x.beginPath();x.moveTo(l+r,t);x.arcTo(l+w,t,l+w,t+h,r);x.arcTo(l+w,t+h,l,t+h,r);x.arcTo(l,t+h,l,t,r);x.arcTo(l,t,l+w,t,r);x.closePath()};
+  const fit=(t,w)=>{t=String(t);if(x.measureText(t).width<=w)return t;while(t.length>1&&x.measureText(t+'…').width>w)t=t.slice(0,-1);return t.trimEnd()+'…'};
+  /* up to two lines, broken between words, with the second cut short if it still does not fit */
+  const wrap=(t,w)=>{const ws=String(t).split(' ');let a='';while(ws.length&&x.measureText(a?a+' '+ws[0]:ws[0]).width<=w)a=a?a+' '+ws.shift():ws.shift();return !a?[fit(t,w)]:ws.length?[a,fit(ws.join(' '),w)]:[a]};
+  const load=u=>new Promise(r=>{if(!u)return r(null);const i=new Image(),t=setTimeout(()=>r(null),7000);i.crossOrigin='anonymous';i.onload=()=>{clearTimeout(t);r(i)};i.onerror=()=>{clearTimeout(t);r(null)};i.src=u});
+  const fonts=document.fonts?Promise.all(['800 60px '+HEAD,'700 30px '+HEAD,'500 30px '+BODY,'600 30px '+BODY,'700 30px '+BODY].map(f=>document.fonts.load(f))).catch(()=>{}):Promise.resolve();
+  return Promise.all([fonts,...acts.map(a=>load(a.u))]).then(([,...pics])=>{
+    /* the text is measured first, because the height of the picture depends on how it wraps */
+    x.font=NAME;const names=acts.map(a=>wrap(a.name,CELL)),two=names.some(n=>n.length>1);
+    x.font=FACT;const vals=facts.map(f=>wrap(f[1],W-2*P-270));
+    const top=330,statH=170,gridY=top+statH+96,rowH=CELL+(two?108:74),factY=gridY+rows*rowH+(facts.length?22:0),fh=vals.map(v=>v.length>1?126:86),H=factY+fh.reduce((a,b)=>a+b,0)+70;
+    c.height=H;x=c.getContext('2d');
+    x.fillStyle='#111113';x.fillRect(0,0,W,H);
+    x.textBaseline='alphabetic';x.fillStyle='#9D9DA0';x.font='600 30px '+BODY;x.fillText('CONCERT LOG',P,104);
+    x.fillStyle='#F3F3F1';x.font='800 190px '+HEAD;x.fillText(R.y,P-6,270);
+    const yw=x.measureText(R.y).width;x.font='700 62px '+HEAD;x.fillStyle='#B8C0FF';x.fillText('in gigs',P+yw+22,270);
+    const sw=(W-2*P-GAP*3)/4;
+    R.stats.forEach(([n,l],i)=>{const l0=P+i*(sw+GAP);x.fillStyle=KS[i];box(l0,top,sw,statH,30);x.fill();x.fillStyle=INK;x.font='800 84px '+HEAD;x.fillText(String(n),l0+22,top+94);x.font='600 27px '+BODY;x.fillText(fit(l,sw-40),l0+24,top+138)});
+    x.fillStyle='#F3F3F1';x.font='700 40px '+HEAD;x.fillText(R.acts.length===1?'Who you saw':'Everyone you saw',P,gridY-34);
+    const cell=i=>[P+(i%COLS)*(CELL+GAP),gridY+Math.floor(i/COLS)*rowH];
+    acts.forEach((a,i)=>{
+      const [l,t]=cell(i),im=pics[i];
+      x.save();box(l,t,CELL,CELL,34);x.clip();x.fillStyle=KS[a.c%5];x.fillRect(l,t,CELL,CELL);
+      if(im){const s=Math.min(im.naturalWidth,im.naturalHeight);try{x.drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,l,t,CELL,CELL)}catch(e){}}
+      else{x.fillStyle=INK;x.font='800 76px '+HEAD;x.textAlign='center';x.fillText(a.ini,l+CELL/2,t+CELL/2+27);x.textAlign='left'}
+      x.restore();
+      if(a.n>1){x.font='700 26px '+BODY;const tw=x.measureText('×'+a.n).width+28;x.fillStyle=INK;box(l+CELL-tw-12,t+12,tw,44,22);x.fill();x.fillStyle='#fff';x.fillText('×'+a.n,l+CELL-tw+2,t+43)}
+      x.fillStyle='#F3F3F1';x.font=NAME;names[i].forEach((n,j)=>x.fillText(n,l,t+CELL+40+j*34));
+    });
+    if(more){const [l,t]=cell(acts.length);x.strokeStyle='#3A3A41';x.lineWidth=3;x.setLineDash([12,10]);box(l+2,t+2,CELL-4,CELL-4,34);x.stroke();x.setLineDash([]);x.fillStyle='#F3F3F1';x.font='800 64px '+HEAD;x.textAlign='center';x.fillText('+'+more,l+CELL/2,t+CELL/2+10);x.font='500 26px '+BODY;x.fillStyle='#9D9DA0';x.fillText('more',l+CELL/2,t+CELL/2+50);x.textAlign='left'}
+    let t=factY;
+    facts.forEach(([k],i)=>{x.fillStyle='#2D2D32';x.fillRect(P,t,W-2*P,2);x.fillStyle='#9D9DA0';x.font='500 28px '+BODY;x.fillText(k,P,t+54);x.fillStyle='#F3F3F1';x.font=FACT;vals[i].forEach((v,j)=>x.fillText(v,P+270,t+54+j*40));t+=fh[i]});
+    return c;
+  });
+}
+/*</pic>*/
+let pic0=null;
+function makePic(y){
+  const R=recap(y);if(!R)return;
+  toast('Making the picture');
+  recapCanvas({y,stats:R.stats,facts:R.facts,acts:R.acts.map(o=>{const u=img(o.a.k);return {name:o.a.name,ini:ini(o.a.name),c:o.a.c,n:o.n,u:u?u.replace('/250x250-','/500x500-'):''}})})
+    .then(c=>new Promise((ok,no)=>{try{c.toBlob(b=>b?ok(b):no(new Error('empty')),'image/png')}catch(e){no(e)}}))
+    .then(b=>{if(pic0)URL.revokeObjectURL(pic0.url);pic0={y,file:new File([b],'concert-log-'+y+'.png',{type:'image/png'}),url:URL.createObjectURL(b)};render();const e=document.querySelector('.rpic');if(e)e.scrollIntoView({block:'center',behavior:'smooth'})})
+    .catch(()=>toast('The picture could not be made on this device'));
+}
+/* sharing has to start straight from the tap, so the picture is made first and shared with a second tap */
+function sharePic(){
+  if(!pic0)return;
+  const d={files:[pic0.file],title:pic0.y+' in gigs'};
+  if(navigator.canShare&&navigator.canShare(d))return navigator.share(d).catch(()=>{});
+  const a=document.createElement('a');a.href=pic0.url;a.download=pic0.file.name;document.body.append(a);a.click();a.remove();toast('Picture saved to your downloads');
+}
+
 const views={
+  recap(){
+    const y=recapYear(),R=recap(y),ys=[...new Set(M.seen.map(g=>g.date.slice(0,4)))].sort(),i=ys.indexOf(y),nv=(k,ic,w)=>k?`<a class="nv" href="#recap-${k}" aria-label="${w} year, ${k}">${ic}</a>`:'<span class="nv"></span>';
+    const role=o=>o.head===o.n?'Headlining':o.head?'Headlining and support':'Support';
+    return `<section class="grp rcp"><a class="lk bk" href="#gigs">${BACK}All gigs</a>
+<div class="mt">${nv(ys[i-1],BACK,'Earlier')}<h2>${y} in gigs<span>Your year, added up</span></h2>${nv(ys[i+1],CHEV,'Later')}</div>
+<div class="rs">${R.stats.map(([n,l],j)=>`<div class="rb k${j}"><b>${n}</b>${l}</div>`).join('')}</div>
+<h3>${R.acts.length===1?'Who you saw':'Everyone you saw'}</h3>
+<div class="stk">${R.acts.map(o=>`<div class="sk"><span class="art k${o.a.c}" data-art="${esc(o.a.k)}"><i>${esc(ini(o.a.name))}</i>${art(o.a.name)}</span><b>${esc(o.a.name)}</b><span>${o.n>1?cap(times(o.n))+' · ':''}${role(o)}${o.isNew?' · New':''}</span></div>`).join('')}</div>
+${R.facts.length?`<dl class="info">${R.facts.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`:''}
+${pic0&&pic0.y===y?`<img class="rpic" src="${pic0.url}" alt="Picture of your ${y} recap">`:''}
+<div class="da">${pic0&&pic0.y===y?'<button class="go" type="button" data-share="1">Share or save the picture</button>':`<button class="go" type="button" data-pic="${y}">Make a picture to share</button>`}</div></section>`;
+  },
   gigs(){
     if(!M.dated.length)return empty('No gigs logged yet','Add the first one you remember. Every artist you add is saved to the dropdown, so the next time you see them it is one tap and their count goes up.','Add a gig');
     let h='';const by={};
     if(M.up.length)h+=`<section class="grp up"><h2>Coming up<span>${M.up.length} booked</span></h2><div class="passes">${M.up.map((g,i)=>pass(g,i)).join('')}</div></section>`;
     for(const g of M.seen)(by[g.date.slice(0,4)]??=[]).push(g);
-    for(const y of Object.keys(by).sort().reverse())h+=`<section class="grp yr"><h2>${esc(y)}<span>${plural(by[y].length,'gig')}</span></h2><div class="grid">${by[y].reverse().map(g=>ticket(g)).join('')}</div></section>`;
+    for(const y of Object.keys(by).sort().reverse())h+=`<section class="grp yr"><h2>${esc(y)}<a class="lk" href="#recap-${esc(y)}" aria-label="${esc(y)} recap, ${plural(by[y].length,'gig')}">${plural(by[y].length,'gig')} · Recap${CHEV}</a></h2><div class="grid">${by[y].reverse().map(g=>ticket(g)).join('')}</div></section>`;
     return h;
   },
   bucket(){
@@ -509,12 +628,13 @@ const views={
     return h;
   },
   gig(){
-    const g=gigOpen(),p=place(g),q=encodeURIComponent(p),row=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
+    const g=gigOpen(),p=place(g),q=encodeURIComponent(p),listing=g.auto&&/^https:\/\/www\.ents24\.com\/[^\s"'<>]+$/.test(g.auto.url||'')?g.auto.url:'',row=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
     const day=new Date(+g.date.slice(0,4),+g.date.slice(5,7)-1,+g.date.slice(8)).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
     return `<section class="grp dt"><a class="lk bk" href="${esc(back)}">${BACK}Back</a>${pass(g,M.up.indexOf(g),'page')}
 <dl class="info">${row('Date',g.approx?esc(cap(when(g)))+'. This date is a guess':esc(day))}${g.approx?'':row('Start time',okTime(g.time)?g.time:'Not known yet')}${row('Where',p?esc(p):'No venue added yet')}${row('Support',g.support.length?esc(g.support.join(', ')):'None added yet')}${g.notes?row('Notes',esc(g.notes)):''}</dl>
 ${p?`<iframe class="map" title="Map of ${esc(p)}" loading="lazy" referrerpolicy="no-referrer" src="https://www.google.com/maps?q=${q}&z=15&output=embed"></iframe>`:''}
-<div class="da">${p?`<a class="btn go" href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener noreferrer" aria-label="Get directions to ${esc(p)} in Google Maps, opens in a new tab">Get directions${OUT}</a>`:''}<button type="button" data-id="${esc(g.id)}">Edit this gig</button></div></section>`;
+<div class="da">${p?`<a class="btn go" href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener noreferrer" aria-label="Get directions to ${esc(p)} in Google Maps, opens in a new tab">Get directions${OUT}</a>`:''}<button type="button" data-id="${esc(g.id)}">Edit this gig</button></div>
+${listing?`<p class="src">The start time and support acts are checked each morning against <a href="${esc(listing)}" target="_blank" rel="noopener noreferrer">this gig's Ents24 listing</a>.</p>`:''}</section>`;
   },
   cal(){
     const ms=months(),by={},cur=calOpen();for(const g of M.up)(by[g.date.slice(0,7)]??=[]).push(g);
@@ -552,18 +672,19 @@ ${p?`<iframe class="map" title="Map of ${esc(p)}" loading="lazy" referrerpolicy=
 };
 
 function render(){
-  const v=view(),href={gigs:'#gigs',gig:'#gigs',cal:'#calendar',bucket:'#bucket-list',artists:'#artists',venues:'#stadiums'}[v],on=!!token;
+  const v=view(),href={gigs:'#gigs',gig:'#gigs',recap:'#gigs',cal:'#calendar',bucket:'#bucket-list',artists:'#artists',venues:'#stadiums'}[v],on=!!token;
   $('setup').hidden=on&&!askKey;$('app').hidden=!on;
   document.querySelectorAll('.tabs a').forEach(a=>a.getAttribute('href')===href?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   $('nSeen').textContent=M.seen.length;$('nArt').textContent=[...M.A.values()].filter(a=>a.seen).length;$('nWish').textContent=M.wishes.length;
   $('addBtn').textContent=v==='bucket'?'Add to the bucket list':'Add a gig';
-  if(v!=='gig')back=location.hash||'#gigs';else if(lastView!=='gig')window.scrollTo(0,0);
+  if(v!=='gig')back=location.hash||'#gigs';
+  if((v==='gig'||v==='recap')&&lastView!==v)window.scrollTo(0,0);
   $('vbar').hidden=v!=='venues'||first||!M.V.size;list.classList.toggle('anim',v!==lastView);lastView=v;
   const nx=first?null:M.up[0],nb=$('next');
   if(nx){
     nb.innerHTML=pass(nx,0,'banner');
   }
-  nb.hidden=!nx||v==='gigs'||v==='gig'||!!calOpen();
+  nb.hidden=!nx||v==='gigs'||v==='gig'||v==='recap'||!!calOpen();
   list.innerHTML=first?'<p class="load">Loading your gigs</p>':views[v]();
   fillArt();
 }
@@ -778,6 +899,8 @@ $('vsort').addEventListener('click',e=>{vdesc=!vdesc;e.currentTarget.textContent
 list.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.add)return openForm(b.dataset.add);
+  if(b.dataset.pic)return makePic(b.dataset.pic);
+  if(b.dataset.share)return sharePic();
   if(b.dataset.venue!==undefined){vopen=vopen===b.dataset.venue?null:b.dataset.venue;return render()}
   if(b.dataset.artist!==undefined){aopen=aopen===b.dataset.artist?null:b.dataset.artist;return render()}
   const g=gigs.find(x=>x.id===(b.dataset.book||b.dataset.id));
