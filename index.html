@@ -117,6 +117,7 @@ html.lock,html.lock body{overflow:hidden}
 .sh{font:800 clamp(30px,9.4vw,40px)/1.05 var(--head);letter-spacing:-.02em;text-wrap:balance;overflow-wrap:anywhere}
 .sh b{font-weight:800;box-shadow:inset 0 -.32em 0 rgba(255,255,255,.55);-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .kd .sh b{box-shadow:none;color:#B8C0FF}
+.sh.xl.wd{font-size:clamp(58px,20.5vw,104px);letter-spacing:-.04em}
 .sh.xl{font-size:clamp(84px,30vw,150px);line-height:.9;letter-spacing:-.05em;white-space:nowrap;overflow-wrap:normal}
 .big{font:800 clamp(112px,38vw,176px)/.86 var(--head);letter-spacing:-.05em}
 .big small{font:800 clamp(22px,7vw,30px)/1 var(--head);letter-spacing:-.01em;margin-left:8px}
@@ -140,8 +141,19 @@ html.lock,html.lock body{overflow:hidden}
 .bars div{display:grid;justify-items:stretch;gap:6px;font-size:11px;line-height:14px;font-weight:700;text-align:center}
 .bars i{display:block;border-radius:7px 7px 3px 3px;background:currentColor;opacity:.2}
 .bars i.on{opacity:1}
+.hero+.sub{margin-top:2px}
 .st .rs{margin:2px 0}.st .rb{color:#14161C}
 .sa{position:relative;z-index:2;display:grid;gap:8px;margin-top:6px}
+.sa.two{grid-template-columns:1fr 1fr}
+.st:not(.kd) .sa .go,.st:not(.kd) .sa .go:hover{background:#14161C;border-color:#14161C;color:#fff}
+.st .sa button:disabled{opacity:.45;cursor:default}
+/* the last slide is the year as one picture, the same one that gets shared */
+.sum{position:relative;z-index:2;display:block;align-self:center;width:auto;height:auto;max-width:100%;max-height:calc(100vh - 215px);max-height:calc(100dvh - 215px);aspect-ratio:4/5;border-radius:20px;box-shadow:0 0 0 1px #2D2D32}
+div.sum{display:grid;place-items:center;height:calc(100dvh - 215px);max-width:100%;background:#1C1C20;color:#9D9DA0;font-size:14px;font-weight:600}
+.alltime{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:26px;padding:14px 12px 14px 16px;border-radius:18px;background:var(--surface);box-shadow:var(--cardsh);color:var(--mute);font-size:12.5px;line-height:17px;text-decoration:none}
+.alltime b{display:block;font:800 18px/24px var(--head);color:var(--text)}
+.alltime svg{flex:none;color:var(--mute)}
+.rcp .lk.at{justify-self:center}
 .st .sa button{min-height:52px;color:#F3F3F1;border-color:#3A3A41}
 .st .sa button:hover{background:#1C1C20}
 .st .sa .go,.st .sa .go:hover{background:#F3F3F1;border-color:#F3F3F1;color:#111113}
@@ -501,12 +513,12 @@ function remove(id){const i=recs.findIndex(r=>r.id===id);if(i>=0)recs[i]={id,del
 function commit(){recs.sort((x,y)=>x.id<y.id?-1:1);ls.set('cl.data',JSON.stringify(recs));build();render();saveImgs();sync()}
 
 /* ---------- derived view of the data ---------- */
-let editId=null,fMode='new',toastT=0,askKey=false,sups=[],vq='',vdesc=true,vopen=null,aopen=null,lastView=null,back='#gigs',pic0=null,sty=null,homeEdit=false;
+let editId=null,fMode='new',toastT=0,askKey=false,sups=[],vq='',vdesc=true,vopen=null,aopen=null,lastView=null,back='#gigs',pic0=null,picN=0,picFor=null,sty=null,homeEdit=false;
 let M={t:today(),n:stamp(),A:new Map(),V:new Map(),dated:[],up:[],seen:[],wishes:[]};
 const place=g=>{const v=String(g.venue||'').trim(),c=String(g.city||'').trim();return v&&c&&!key(v).includes(key(c))?v+', '+c:v||c};
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 function build(){
-  if(pic0){URL.revokeObjectURL(pic0.url);pic0=null}
+  dropPic();
   const t=today(),n=stamp(),past=g=>at(g)<=n,A=new Map(),V=new Map(),dated=[],wishes=[];
   const reg=n=>{const k=key(n);if(!k)return null;if(!A.has(k))A.set(k,{k,name:String(n).trim().replace(/\s+/g,' '),seen:0,head:0,sup:0,last:null,next:null,wish:null,all:[]});return A.get(k)};
   gigs=recs.filter(r=>r&&!r.deleted).map(r=>({...r})).sort((a,b)=>String(a.added||'')<String(b.added||'')?-1:1);
@@ -537,8 +549,9 @@ function build(){
 const calMonth=()=>(location.hash.match(/^#calendar-(\d{4}-\d\d)$/)||[])[1]||'';
 /* a gig you are going to has its own page, #gig- and its id */
 const gigOpen=()=>{const m=location.hash.match(/^#gig-(.+)$/);if(!m)return null;let id=m[1];try{id=decodeURIComponent(id)}catch(e){}return M.up.find(g=>g.id===id)||null};
-/* a year you went to gigs in has a recap, #recap-2026 */
-const recapYear=()=>{const y=(location.hash.match(/^#recap-(\d{4})$/)||[])[1];return y&&M.seen.some(g=>g.date.slice(0,4)===y)?y:''};
+/* a year you went to gigs in has a recap, #recap-2026, and #recap-all is every gig added up */
+const inY=(g,y)=>y==='all'||g.date.slice(0,4)===y,yl=y=>y==='all'?'All time':y;
+const recapYear=()=>{const y=(location.hash.match(/^#recap-(\d{4}|all)$/)||[])[1];return y&&M.seen.some(g=>inY(g,y))?y:''};
 const view=()=>location.hash==='#calendar'||calMonth()?'cal':gigOpen()?'gig':recapYear()?'recap':({'#bucket-list':'bucket','#artists':'artists','#stadiums':'venues'}[location.hash]||'gigs');
 const months=()=>{const y=+M.t.slice(0,4),m=+M.t.slice(5,7)-1;return Array.from({length:12},(_,i)=>{const d=new Date(y,m+i,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)})};
 const calOpen=()=>{const c=calMonth();return months().includes(c)?c:''};
@@ -570,7 +583,7 @@ function pass(g,i,mode){
 /* everything a year's recap shows, worked out from the gigs you went to that year */
 const andList=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
 function recap(y){
-  const gs=M.seen.filter(g=>g.date.slice(0,4)===y);if(!gs.length)return null;
+  const all=y==='all',gs=M.seen.filter(g=>inY(g,y));if(!gs.length)return null;
   const acts=new Map(),ven=new Map(),mon=Array(12).fill(0),was=new Set(M.seen);
   for(const g of gs){
     if(g.approx!=='year')mon[+g.date.slice(5,7)-1]++;
@@ -583,74 +596,120 @@ function recap(y){
   }
   const firstYear=l=>{const x=l.find(x=>was.has(x.g||x));return x?(x.g||x).date.slice(0,4):''};
   const seenActs=[...acts.values()].sort((a,b)=>b.n-a.n||b.head-a.head||a.a.name.localeCompare(b.a.name));
-  for(const o of seenActs)o.isNew=firstYear(o.a.all)===y;
-  const newV=[...ven.values()].filter(v=>firstYear(v.gigs)===y).map(v=>v.name),top=seenActs[0].n,most=seenActs.filter(o=>o.n===top).map(o=>o.a.name),busy=Math.max(...mon);
-  const day=g=>g.approx?cap(when(g)):+g.date.slice(8)+' '+MON[+g.date.slice(5,7)-1],ticked=gs.filter(g=>g.fromBucket).map(g=>g.artist);
+  for(const o of seenActs)o.isNew=!all&&firstYear(o.a.all)===y;
+  const newV=all?[]:[...ven.values()].filter(v=>firstYear(v.gigs)===y).map(v=>v.name),top=seenActs[0].n,most=seenActs.filter(o=>o.n===top).map(o=>o.a.name),busy=Math.max(...mon);
+  const day=g=>g.approx?cap(when(g)):+g.date.slice(8)+' '+MON[+g.date.slice(5,7)-1]+(all?' '+g.date.slice(0,4):''),ticked=gs.filter(g=>g.fromBucket).map(g=>g.artist);
   const facts=[];
   if(top>1&&most.length<4)facts.push(['Most seen',andList(most)+', '+times(top)+(most.length>1?' each':'')]);
   if(busy>1)facts.push(['Busiest month',andList(mon.map((n,i)=>n===busy?LMON[i]:'').filter(Boolean))+', '+plural(busy,'gig')+(mon.filter(n=>n===busy).length>1?' each':'')]);
   if(newV.length)facts.push([newV.length===1?'New stadium':'New stadiums',andList(newV)]);
   if(ticked.length)facts.push(['Bucket list',andList(ticked)+' ticked off']);
   if(gs.length>1)facts.push(['First gig',gs[0].artist+', '+day(gs[0])],['Last gig',gs[gs.length-1].artist+', '+day(gs[gs.length-1])]);
-  const nw=seenActs.filter(o=>o.isNew).length;
-  return {y,gigs:gs,acts:seenActs,facts,stats:[[gs.length,gs.length===1?'gig':'gigs'],[seenActs.length,seenActs.length===1?'act seen':'acts seen'],[ven.size,ven.size===1?'stadium':'stadiums'],[nw,nw===1?'new act':'new acts']]};
+  else facts.push(['When',day(gs[0])],['Where',place(gs[0])||'Not added']);
+  const nw=seenActs.filter(o=>o.isNew).length,yrs=new Set(gs.map(g=>g.date.slice(0,4))).size;
+  return {y,gigs:gs,acts:seenActs,facts,stats:[[gs.length,gs.length===1?'gig':'gigs'],[seenActs.length,seenActs.length===1?'act seen':'acts seen'],[ven.size,ven.size===1?'stadium':'stadiums'],all?[yrs,yrs===1?'year':'years']:[nw,nw===1?'new act':'new acts']]};
+}
+/* how far each gig was from home, for the gigs whose stadium has been placed on the map, and the acts whose fan count is known, biggest first */
+const tripsOf=gs=>{const h=homeRec();return h?gs.map(g=>({g,at:geo[key(g.venue)]})).filter(x=>x.at).map(x=>({g:x.g,mi:milesBetween(h,x.at)})):[]};
+const knownFans=A=>A.filter(o=>!PIN.has(o.a.k)&&fans[o.a.k]>0).sort((a,b)=>fans[b.a.k]-fans[a.a.k]);
+const mi=m=>m<1?'under a mile':Math.round(m).toLocaleString('en-GB')+(Math.round(m)===1?' mile':' miles');
+/* what goes on the picture: the top five acts, four numbers, the headliners and the four best facts */
+function summary(y){
+  const R=recap(y);if(!R)return null;
+  const all=y==='all',n=R.gigs.length,tr=tripsOf(R.gigs),kn=knownFans(R.acts),f=new Map(R.facts),facts=[],stats=R.stats.slice();
+  if(tr.length){const far=tr.reduce((a,b)=>b.mi>a.mi?b:a);facts.push(['Furthest from home',far.g.artist+', '+mi(far.mi)])}
+  if(f.has('Most seen'))facts.push(['Most seen',f.get('Most seen')]);
+  if(kn.length>1)facts.push(['Biggest act',kn[0].a.name]);
+  for(const k of ['Bucket list','Busiest month','New stadiums','New stadium','First gig','Last gig','When','Where'])if(f.has(k))facts.push([k,f.get(k)]);
+  const total=tr.reduce((t,x)=>t+2*x.mi,0);
+  if(n>1&&tr.length===n&&total>=5)stats[3]=[Math.round(total).toLocaleString('en-GB'),'miles'];
+  return {y,title:yl(y),tail:all?'':'in gigs',label:all?'CONCERT LOG · EVERY GIG':'CONCERT LOG'+(y===M.t.slice(0,4)?' · SO FAR':''),stats,facts:facts.slice(0,4),heads:R.acts.filter(o=>o.head).map(o=>o.a.name),
+    alt:yl(y)+' in gigs: '+stats.map(([c,l])=>c+' '+l).join(', '),
+    /* of acts seen equally often, one with a picture goes first, so the large tile is a face when it can be */
+    acts:R.acts.map(o=>{const u=img(o.a.k);return {name:o.a.name,ini:ini(o.a.name),c:o.a.c,n:o.n,u:u?u.replace('/250x250-','/500x500-'):''}}).sort((a,b)=>b.n-a.n||!!b.u-!!a.u)};
 }
 /*<pic>*/
-/* the recap as a picture: drawn on a canvas from plain values, so it looks the same on any device and in either theme */
+/* the recap as one picture, always the same shape: drawn on a canvas from plain values, so it looks the same on any device and in either theme */
 function recapCanvas(R){
-  const W=1080,P=64,COLS=4,GAP=22,CELL=(W-2*P-GAP*(COLS-1))/COLS,KS=['#FFD166','#9BE7C4','#B8C0FF','#FFB59E','#F5B4DC'],INK='#14161C';
-  const HEAD='"Bricolage Grotesque",system-ui,sans-serif',BODY='Inter,system-ui,sans-serif',NAME='600 27px '+BODY,FACT='600 30px '+BODY;
-  const acts=R.acts.slice(0,R.acts.length>12?11:12),more=R.acts.length-acts.length,rows=Math.ceil((acts.length+(more?1:0))/COLS),facts=R.facts.slice(0,6);
-  const c=document.createElement('canvas');c.width=W;
-  let x=c.getContext('2d');
+  const W=1080,H=1350,P=64,IN=W-2*P,G=22,B=(IN-G)/2,KS=['#FFD166','#9BE7C4','#B8C0FF','#FFB59E','#F5B4DC'],INK='#14161C';
+  const HEAD='"Bricolage Grotesque",system-ui,sans-serif',BODY='Inter,system-ui,sans-serif';
+  const acts=R.acts.slice(0,5),c=document.createElement('canvas');c.width=W;c.height=H;
+  const x=c.getContext('2d');
   const box=(l,t,w,h,r)=>{x.beginPath();x.moveTo(l+r,t);x.arcTo(l+w,t,l+w,t+h,r);x.arcTo(l+w,t+h,l,t+h,r);x.arcTo(l,t+h,l,t,r);x.arcTo(l,t,l+w,t,r);x.closePath()};
   const fit=(t,w)=>{t=String(t);if(x.measureText(t).width<=w)return t;while(t.length>1&&x.measureText(t+'…').width>w)t=t.slice(0,-1);return t.trimEnd()+'…'};
-  /* up to two lines, broken between words, with the second cut short if it still does not fit */
-  const wrap=(t,w)=>{const ws=String(t).split(' ');let a='';while(ws.length&&x.measureText(a?a+' '+ws[0]:ws[0]).width<=w)a=a?a+' '+ws.shift():ws.shift();return !a?[fit(t,w)]:ws.length?[a,fit(ws.join(' '),w)]:[a]};
+  const lines=(t,w,max)=>{const ws=String(t).split(' '),out=[];while(ws.length&&out.length<max){let a='';while(ws.length&&x.measureText(a?a+' '+ws[0]:ws[0]).width<=w)a=a?a+' '+ws.shift():ws.shift();if(!a)a=ws.shift();out.push(a)}if(ws.length)out[out.length-1]=fit(out[out.length-1]+' '+ws.join(' '),w);else out[out.length-1]=fit(out[out.length-1],w);return out};
   const load=u=>new Promise(r=>{if(!u)return r(null);const i=new Image(),t=setTimeout(()=>r(null),7000);i.crossOrigin='anonymous';i.onload=()=>{clearTimeout(t);r(i)};i.onerror=()=>{clearTimeout(t);r(null)};i.src=u});
   const fonts=document.fonts?Promise.all(['800 60px '+HEAD,'700 30px '+HEAD,'500 30px '+BODY,'600 30px '+BODY,'700 30px '+BODY].map(f=>document.fonts.load(f))).catch(()=>{}):Promise.resolve();
   return Promise.all([fonts,...acts.map(a=>load(a.u))]).then(([,...pics])=>{
-    /* the text is measured first, because the height of the picture depends on how it wraps */
-    x.font=NAME;const names=acts.map(a=>wrap(a.name,CELL)),two=names.some(n=>n.length>1);
-    x.font=FACT;const vals=facts.map(f=>wrap(f[1],W-2*P-270));
-    const top=330,statH=170,gridY=top+statH+96,rowH=CELL+(two?108:74),factY=gridY+rows*rowH+(facts.length?22:0),fh=vals.map(v=>v.length>1?126:86),H=factY+fh.reduce((a,b)=>a+b,0)+70;
-    c.height=H;x=c.getContext('2d');
-    x.fillStyle='#111113';x.fillRect(0,0,W,H);
-    x.textBaseline='alphabetic';x.fillStyle='#9D9DA0';x.font='600 30px '+BODY;x.fillText('CONCERT LOG',P,104);
-    x.fillStyle='#F3F3F1';x.font='800 190px '+HEAD;x.fillText(R.y,P-6,270);
-    const yw=x.measureText(R.y).width;x.font='700 62px '+HEAD;x.fillStyle='#B8C0FF';x.fillText('in gigs',P+yw+22,270);
-    const sw=(W-2*P-GAP*3)/4;
-    R.stats.forEach(([n,l],i)=>{const l0=P+i*(sw+GAP);x.fillStyle=KS[i];box(l0,top,sw,statH,30);x.fill();x.fillStyle=INK;x.font='800 84px '+HEAD;x.fillText(String(n),l0+22,top+94);x.font='600 27px '+BODY;x.fillText(fit(l,sw-40),l0+24,top+138)});
-    x.fillStyle='#F3F3F1';x.font='700 40px '+HEAD;x.fillText(R.acts.length===1?'Who you saw':'Everyone you saw',P,gridY-34);
-    const cell=i=>[P+(i%COLS)*(CELL+GAP),gridY+Math.floor(i/COLS)*rowH];
-    acts.forEach((a,i)=>{
-      const [l,t]=cell(i),im=pics[i];
-      x.save();box(l,t,CELL,CELL,34);x.clip();x.fillStyle=KS[a.c%5];x.fillRect(l,t,CELL,CELL);
-      if(im){const s=Math.min(im.naturalWidth,im.naturalHeight);try{x.drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,l,t,CELL,CELL)}catch(e){}}
-      else{x.fillStyle=INK;x.font='800 76px '+HEAD;x.textAlign='center';x.fillText(a.ini,l+CELL/2,t+CELL/2+27);x.textAlign='left'}
+    x.fillStyle='#111113';x.fillRect(0,0,W,H);x.textBaseline='alphabetic';
+    x.fillStyle='#9D9DA0';x.font='600 28px '+BODY;x.fillText(R.label,P,98);
+    x.fillStyle='#F3F3F1';x.font='800 '+(R.tail?176:150)+'px '+HEAD;x.fillText(R.title,P-6,252);
+    if(R.tail){const w=x.measureText(R.title).width;x.font='700 58px '+HEAD;x.fillStyle='#B8C0FF';x.fillText(R.tail,P+w+20,252)}
+    /* the acts: the one seen most is large, with the next four beside it. Each has its name on it */
+    const top=296,tile=(i,l,t,sz)=>{
+      const a=acts[i],im=pics[i],lg=sz>300;
+      x.save();box(l,t,sz,sz,lg?40:28);x.clip();x.fillStyle=KS[a.c%5];x.fillRect(l,t,sz,sz);
+      if(im){const m=Math.min(im.naturalWidth,im.naturalHeight);try{x.drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,l,t,sz,sz)}catch(e){}}
+      else{x.fillStyle=INK;x.font='800 '+Math.round(sz*.34)+'px '+HEAD;x.textAlign='center';x.fillText(a.ini,l+sz/2,t+sz/2+sz*.12);x.textAlign='left'}
       x.restore();
-      if(a.n>1){x.font='700 26px '+BODY;const tw=x.measureText('×'+a.n).width+28;x.fillStyle=INK;box(l+CELL-tw-12,t+12,tw,44,22);x.fill();x.fillStyle='#fff';x.fillText('×'+a.n,l+CELL-tw+2,t+43)}
-      x.fillStyle='#F3F3F1';x.font=NAME;names[i].forEach((n,j)=>x.fillText(n,l,t+CELL+40+j*34));
-    });
-    if(more){const [l,t]=cell(acts.length);x.strokeStyle='#3A3A41';x.lineWidth=3;x.setLineDash([12,10]);box(l+2,t+2,CELL-4,CELL-4,34);x.stroke();x.setLineDash([]);x.fillStyle='#F3F3F1';x.font='800 64px '+HEAD;x.textAlign='center';x.fillText('+'+more,l+CELL/2,t+CELL/2+10);x.font='500 26px '+BODY;x.fillStyle='#9D9DA0';x.fillText('more',l+CELL/2,t+CELL/2+50);x.textAlign='left'}
-    let t=factY;
-    facts.forEach(([k],i)=>{x.fillStyle='#2D2D32';x.fillRect(P,t,W-2*P,2);x.fillStyle='#9D9DA0';x.font='500 28px '+BODY;x.fillText(k,P,t+54);x.fillStyle='#F3F3F1';x.font=FACT;vals[i].forEach((v,j)=>x.fillText(v,P+270,t+54+j*40));t+=fh[i]});
+      const pad=lg?16:11,th=lg?50:38,in0=lg?18:13;x.font='600 '+(lg?27:21)+'px '+BODY;
+      const tag=fit(a.name+(a.n>1?'  ×'+a.n:''),sz-2*pad-2*in0),tw=x.measureText(tag).width+2*in0;
+      x.fillStyle='rgba(17,17,19,.84)';box(l+pad,t+sz-pad-th,tw,th,th/2);x.fill();x.fillStyle='#fff';x.fillText(tag,l+pad+in0,t+sz-pad-th/2+(lg?9:7));
+    };
+    if(acts.length>4){tile(0,P,top,B);const sm=(B-G)/2;for(let i=1;i<5;i++)tile(i,P+B+G+((i-1)%2)*(sm+G),top+Math.floor((i-1)/2)*(sm+G),sm)}
+    else if(acts.length>1){const sz=Math.min(B,(IN-G*(acts.length-1))/acts.length);acts.forEach((_,i)=>tile(i,P+i*(sz+G),top+(B-sz)/2,sz))}
+    else{tile(0,P,top,B);x.fillStyle='#F3F3F1';x.font='700 58px '+HEAD;const ls=lines(acts[0].name,B-24,4);ls.forEach((t,j)=>x.fillText(t,P+B+G+12,top+B/2+20-(ls.length-1)*33+j*66))}
+    const st=top+B+26,sh=150,sw=(IN-G*3)/4;
+    R.stats.forEach(([n,l],i)=>{const l0=P+i*(sw+G);x.fillStyle=KS[i];box(l0,st,sw,sh,30);x.fill();x.fillStyle=INK;x.font='800 '+(String(n).length>4?58:76)+'px '+HEAD;x.fillText(fit(String(n),sw-36),l0+20,st+84);x.font='600 25px '+BODY;x.fillText(fit(l,sw-40),l0+22,st+124)});
+    const ct=st+sh+58,cw=(IN-2*G)/2,rx=P+cw+2*G;
+    x.fillStyle='#9D9DA0';x.font='600 23px '+BODY;x.fillText(R.heads.length===1?'HEADLINER':'HEADLINERS',P,ct);x.fillText('HIGHLIGHTS',rx,ct);
+    const hs=R.heads.length>5?R.heads.slice(0,4):R.heads;
+    hs.forEach((n,i)=>{const t=ct+54+i*48;x.fillStyle='#9D9DA0';x.font='700 28px '+HEAD;x.fillText(String(i+1),P,t);x.fillStyle='#F3F3F1';x.font='600 30px '+BODY;x.fillText(fit(n,cw-46),P+40,t)});
+    if(hs.length<R.heads.length){x.fillStyle='#9D9DA0';x.font='500 27px '+BODY;x.fillText('and '+(R.heads.length-hs.length)+' more',P+40,ct+54+hs.length*48)}
+    R.facts.slice(0,4).forEach(([k,v],i)=>{const t=ct+44+i*72;x.fillStyle='#9D9DA0';x.font='500 22px '+BODY;x.fillText(k,rx,t);x.fillStyle='#F3F3F1';x.font='600 28px '+BODY;x.fillText(fit(v,cw),rx,t+34)});
     return c;
   });
 }
 /*</pic>*/
-function makePic(y){
-  const R=recap(y);if(!R)return;
-  toast('Making the picture');
-  recapCanvas({y,stats:R.stats,facts:R.facts,acts:R.acts.map(o=>{const u=img(o.a.k);return {name:o.a.name,ini:ini(o.a.name),c:o.a.c,n:o.n,u:u?u.replace('/250x250-','/500x500-'):''}})})
+const dropPic=()=>{picN++;picFor=null;if(pic0){URL.revokeObjectURL(pic0.url);pic0=null}};
+/* the picture is made as soon as a recap is opened, so it is ready by the last slide. `quiet` is for that: no message, and nothing if it fails */
+function makePic(y,quiet){
+  const D=summary(y);if(!D||picFor===y)return;
+  picFor=y;const me=++picN;if(!quiet)toast('Making the picture');
+  Promise.resolve().then(()=>recapCanvas(D))
     .then(c=>new Promise((ok,no)=>{try{c.toBlob(b=>b?ok(b):no(new Error('empty')),'image/png')}catch(e){no(e)}}))
-    .then(b=>{if(pic0)URL.revokeObjectURL(pic0.url);pic0={y,file:new File([b],'concert-log-'+y+'.png',{type:'image/png'}),url:URL.createObjectURL(b)};render();const e=document.querySelector('.rpic');if(e)e.scrollIntoView({block:'center',behavior:'smooth'})})
-    .catch(()=>toast('The picture could not be made on this device'));
+    .then(b=>{
+      if(me!==picN)return;picFor=null;
+      if(pic0)URL.revokeObjectURL(pic0.url);
+      pic0={y,alt:D.alt,file:new File([b],'concert-log-'+y+'.png',{type:'image/png'}),url:URL.createObjectURL(b)};
+      if(sty)storyRefresh();else if(view()==='recap'){render();if(!quiet){const e=document.querySelector('.rpic');if(e)e.scrollIntoView({block:'center',behavior:'smooth'})}}
+    })
+    .catch(()=>{if(me===picN)picFor=null;if(!quiet)toast('The picture could not be made on this device')});
 }
+/* new fan counts or stadium positions change what the slides and the picture can say */
+function dataIn(){
+  dropPic();
+  if(sty){storyRefresh();makePic(sty.y,true)}
+  else if(view()==='recap'&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('form')))render();
+}
+function playYear(y,at){
+  const deck=slides(y);storyOpen(y,deck);if(!sty)return;
+  const j=at?deck.findIndex(x=>x.id===at):-1;if(j>0){sty.i=j;storyDraw()}
+  if(!pic0||pic0.y!==y)makePic(y,true);
+}
+/* the slides are worked out again when something they depend on arrives. You stay on the slide you were on */
+function storyRefresh(){
+  if(!sty)return;
+  const cur=sty.deck[sty.i],deck=slides(sty.y),j=deck.findIndex(x=>x.id===cur.id);
+  sty.deck=deck;
+  if(j<0){sty.i=Math.min(sty.i,deck.length-1);return storyDraw()}
+  sty.i=j;if(deck[j].h!==cur.h&&j===deck.length-1)storyDraw();
+}
+function askHome(){homeEdit=true;render();const h=$('hm');if(h){h.scrollIntoView({block:'center'});h.focus()}}
 /* sharing has to start straight from the tap, so the picture is made first and shared with a second tap */
 function sharePic(){
   if(!pic0)return;
-  const d={files:[pic0.file],title:pic0.y+' in gigs'};
+  const d={files:[pic0.file],title:yl(pic0.y)+' in gigs'};
   if(navigator.canShare&&navigator.canShare(d))return navigator.share(d).catch(()=>{});
   const a=document.createElement('a');a.href=pic0.url;a.download=pic0.file.name;document.body.append(a);a.click();a.remove();toast('Picture saved to your downloads');
 }
@@ -681,22 +740,23 @@ async function warmGeo(){
     await new Promise(r=>setTimeout(r,300));
   }
   geoBusy=false;
-  if(got){ls.set('cl.geo',JSON.stringify(geo));if(view()==='recap'&&!sty)render()}
+  if(got){ls.set('cl.geo',JSON.stringify(geo));dataIn()}
 }
 async function setHome(q){
   q=String(q||'').trim().replace(/\s+/g,' ');if(!q)return;
   if(navigator.onLine===false)return toast('You are offline. Try again when you are back online');
   const at=await spot(PLACE,q);
   if(!at)return toast('Could not find that place. Try the nearest town');
-  homeEdit=false;upsert('settings',{home:{name:[at.name,at.area].filter(Boolean).join(', '),lat:at.lat,lon:at.lon}});commit();toast('Home set to '+at.name);warmGeo();
+  homeEdit=false;upsert('settings',{home:{name:[at.name,at.area].filter(Boolean).join(', '),lat:at.lat,lon:at.lon}});commit();toast('Home set to '+at.name);
+  await warmGeo();if(view()==='recap'&&!sty)playYear(recapYear(),'far');
 }
 /* fans for the acts you have seen that have none saved yet, looked up once, four at a time */
 const fanTried=new Set();let fanBusy=false;
 function warmFans(){
   if(fanBusy||navigator.onLine===false)return;
   const ks=[...M.A.values()].filter(a=>a.seen&&!PIN.has(a.k)&&!(a.k in fans)&&!fanTried.has(a.k)).map(a=>a.k).slice(0,4);
-  if(!ks.length)return;fanBusy=true;
-  Promise.all(ks.map(k=>{fanTried.add(k);return deezer(k).catch(()=>{})})).then(()=>{fanBusy=false;warmFans()});
+  if(!ks.length)return;fanBusy=true;const had=Object.keys(fans).length;
+  Promise.all(ks.map(k=>{fanTried.add(k);return deezer(k).catch(()=>{})})).then(()=>{fanBusy=false;if(Object.keys(fans).length!==had)dataIn();warmFans()});
 }
 
 /* ---------- the recap slideshow. Which slides a year gets depends on what happened in it: a slide only appears when it has something true to say ---------- */
@@ -709,67 +769,74 @@ const dateOf=g=>new Date(+g.date.slice(0,4),+g.date.slice(5,7)-1,+g.date.slice(8
 const num=n=>Math.round(n).toLocaleString('en-GB');
 function slides(y){
   const R=recap(y);if(!R)return [];
-  const gs=R.gigs,n=gs.length,A=R.acts,was=new Set(M.seen),S=[],exact=gs.filter(g=>!g.approx),home=homeRec();
-  const years=[...new Set(M.seen.map(g=>g.date.slice(0,4)))].sort(),latest=years[years.length-1]===y,firstYear=years[0]===y,sofar=y===M.t.slice(0,4);
-  const prevY=String(+y-1),prevN=M.seen.filter(g=>g.date.slice(0,4)===prevY).length;
-  const day=g=>g.approx?cap(when(g)):+g.date.slice(8)+' '+LMON[+g.date.slice(5,7)-1];
-  const ever=a=>a.all.filter(x=>was.has(x.g)&&x.g.date.slice(0,4)<=y).length;
+  const all=y==='all',gs=R.gigs,n=gs.length,A=R.acts,was=new Set(M.seen),S=[],exact=gs.filter(g=>!g.approx),home=homeRec();
+  const years=[...new Set(M.seen.map(g=>g.date.slice(0,4)))].sort(),latest=all||years[years.length-1]===y,firstYear=all||years[0]===y,sofar=y===M.t.slice(0,4);
+  const prevY=all?'':String(+y-1),prevN=all?0:M.seen.filter(g=>g.date.slice(0,4)===prevY).length;
+  const day=g=>g.approx?cap(when(g)):+g.date.slice(8)+' '+LMON[+g.date.slice(5,7)-1]+(all?' '+g.date.slice(0,4):'');
+  const ever=a=>a.all.filter(x=>was.has(x.g)&&(all||x.g.date.slice(0,4)<=y)).length;
   const nm=a=>`<b>${esc(a.name)}</b>`;
-  let ci=0;const add=(eye,head,body,foot)=>S.push({k:ci++%5,h:`<p class="se">${eye}</p><h2 class="sh">${head}</h2>${body||''}${foot?`<p class="sfoot">${foot}</p>`:''}`});
+  let ci=0;const add=(eye,head,body,foot,id)=>S.push({k:ci++%5,id:id||eye,h:`<p class="se">${eye}</p><h2 class="sh">${head}</h2>${body||''}${foot?`<p class="sfoot">${foot}</p>`:''}`});
 
-  S.push({k:'d',h:`<p class="se">Concert log</p><h2 class="sh xl">${y}</h2><p class="sub">Your year in gigs${sofar?', so far':''}</p>${wall(A.map(o=>o.a),{bare:1,max:6})}`});
+  S.push({k:'d',id:'intro',h:`<p class="se">Concert log</p><h2 class="sh xl${all?' wd':''}">${yl(y)}</h2><p class="sub">${all?'Every gig in your log':'Your year in gigs'+(sofar?', so far':'')}</p>${wall(A.map(o=>o.a),{bare:1,max:6})}`});
 
   /* how many */
   if(n===1){const g=gs[0],a=M.A.get(key(g.artist));add('One night',`One gig, and it was ${a?nm(a):esc(g.artist)}`,a?hero(a):'',esc(day(g)+(place(g)?' at '+place(g):'')+(g.support.length?', with '+andList(g.support):'')))}
-  else add('The count','You went to',`<p class="big">${n}</p><p class="sub">gigs in ${y}</p>`,firstYear?'The first year in your log':prevN?(n>prevN?`${n-prevN} more than ${prevY}`:n<prevN?`${prevN-n} fewer than ${prevY}`:`Exactly as many as ${prevY}`):'');
+  else add('The count',all?'You have been to':'You went to',`<p class="big">${n}</p><p class="sub">${all?'gigs so far':'gigs in '+y}</p>`,all?'Since '+esc(day(gs[0])):firstYear?'The first year in your log':prevN?(n>prevN?`${n-prevN} more than ${prevY}`:n<prevN?`${prevN-n} fewer than ${prevY}`:`Exactly as many as ${prevY}`):'');
+
+  /* all time only: one year against another */
+  if(all&&years.length>1){
+    const ys=years.slice(-12),yc=ys.map(v=>gs.filter(g=>g.date.slice(0,4)===v).length),ym=Math.max(...yc),yb=ys.filter((_,i)=>yc[i]===ym);
+    add('Year by year',yb.length===1?`<b>${yb[0]}</b> was your biggest year`:`Your biggest years had <b>${ym} gigs</b> each`,
+      `<div class="bars" style="grid-template-columns:repeat(${ys.length},minmax(0,1fr))" role="img" aria-label="${esc(ys.map((v,i)=>v+' '+yc[i]).join(', '))}">${ys.map((v,i)=>`<div><i${yc[i]===ym?' class="on"':''} style="height:${Math.round(yc[i]/ym*110)+14}px"></i>${ys.length>6?"'"+v.slice(2):v}</div>`).join('')}</div>`,
+      yb.length===1?plural(ym,'gig')+' that year':'');
+  }
 
   /* when: the months, and the shortest gap between two gigs */
   const mon=Array(12).fill(0);for(const g of gs)if(g.approx!=='year')mon[+g.date.slice(5,7)-1]++;
   const busy=Math.max(...mon),bm=mon.map((c,i)=>c===busy?LMON[i]:'').filter(Boolean);
   let quick=null;for(let i=1;i<exact.length;i++){const d=Math.round((dateOf(exact[i])-dateOf(exact[i-1]))/864e5);if(!quick||d<quick.d)quick={d,a:exact[i-1],b:exact[i]}}
-  if(n>1&&busy>0)add('When',busy<2?'Never more than <b>one gig a month</b>':bm.length===1?`<b>${bm[0]}</b> was your busiest month`:bm.length===2?`<b>${bm[0]}</b> and <b>${bm[1]}</b> were your busiest months`:`Your busiest months had <b>${busy} gigs</b> each`,
+  if(n>1&&busy>(all?1:0))add('When',busy<2?'Never more than <b>one gig a month</b>':bm.length===1?`<b>${bm[0]}</b> ${all?'is':'was'} your busiest month`:bm.length===2?`<b>${bm[0]}</b> and <b>${bm[1]}</b> ${all?'are':'were'} your busiest months`:`Your busiest months ${all?'have':'had'} <b>${busy} gigs</b> each`,
     `<div class="bars" role="img" aria-label="${esc(mon.map((c,i)=>c?LMON[i]+' '+c:'').filter(Boolean).join(', '))}">${mon.map((c,i)=>`<div><i${c===busy?' class="on"':''} style="height:${c?Math.round(c/busy*110)+14:4}px"></i>${MON[i][0]}</div>`).join('')}</div>`,
     quick&&quick.d<=10?`Quickest turnaround: ${esc(quick.a.artist)}, then ${esc(quick.b.artist)} ${quick.d<1?'the same day':quick.d===1?'the next day':quick.d+' days later'}`:'');
 
   /* a favourite night of the week, when there clearly is one */
   const wd=Array(7).fill(0);for(const g of exact)wd[dateOf(g).getDay()]++;
   const wmax=Math.max(0,...wd),wtop=wd.map((c,i)=>c===wmax?i:-1).filter(i=>i>=0);
-  if(exact.length>2&&wmax>1&&wtop.length===1)add('Gig night',`<b>${WD[wtop[0]]}</b> was your gig night`,`<p class="big">${wmax}<small>of ${exact.length}</small></p>`,`gigs fell on a ${WD[wtop[0]]}`);
+  if(exact.length>2&&wmax>1&&wtop.length===1)add('Gig night',`<b>${WD[wtop[0]]}</b> ${all?'is':'was'} your gig night`,`<p class="big">${wmax}<small>of ${exact.length}</small></p>`,`gigs fell on a ${WD[wtop[0]]}`);
 
   /* who */
-  const heads=A.filter(o=>o.head),sups=A.filter(o=>!o.head),fresh=A.filter(o=>o.isNew),old=A.filter(o=>!o.isNew),rep=A.filter(o=>o.n>1);
-  if(n>1)add('On stage',`<b>${A.length}</b> ${A.length===1?'act':'acts'} played for you`,wall(A.map(o=>o.a)),plural(heads.length,'headliner')+(sups.length?' and '+plural(sups.length,'support act'):''));
+  const heads=A.filter(o=>o.head),sups=A.filter(o=>!o.head),fresh=A.filter(o=>o.isNew),old=all?[]:A.filter(o=>!o.isNew),rep=A.filter(o=>o.n>1);
+  if(n>1)add('On stage',`<b>${A.length}</b> ${A.length===1?'act':'acts'} ${all?'have played':'played'} for you`,wall(A.map(o=>o.a)),plural(heads.length,'headliner')+(sups.length?' and '+plural(sups.length,'support act'):''));
   if(fresh.length&&old.length)add('First times',`<b>${fresh.length}</b> of them you had never seen before`,wall(fresh.map(o=>o.a)));
   else if(fresh.length&&!firstYear)add('First times',n===1?`Your first time seeing ${fresh.length<4?fresh.map(o=>nm(o.a)).join(fresh.length===2?' and ':', '):'<b>any of them</b>'}`:'<b>Every act</b> was new to you',n===1?'':wall(fresh.map(o=>o.a)));
   if(old.length===1)add('Seen again',`You went back for ${nm(old[0].a)}`,hero(old[0].a),cap(times(ever(old[0].a)))+' now, all told');
   else if(old.length>1)add('Seen again',`You went back for <b>${old.length}</b> acts`,wall(old.map(o=>({a:o.a,note:cap(times(ever(o.a)))+' in all'}))));
-  if(rep.length===1)add('On repeat',`You saw ${nm(rep[0].a)} ${times(rep[0].n)} this year`,hero(rep[0].a),rep[0].head&&rep[0].head<rep[0].n?'As the headliner, and as support too':'');
-  else if(rep.length>1)add('On repeat',`<b>${rep.length}</b> acts you saw more than once`,wall(rep.map(o=>({a:o.a,note:cap(times(o.n))}))));
+  if(rep.length===1)add(all?'Most seen':'On repeat',all?`You have seen ${nm(rep[0].a)} ${times(rep[0].n)}`:`You saw ${nm(rep[0].a)} ${times(rep[0].n)} this year`,hero(rep[0].a),rep[0].head&&rep[0].head<rep[0].n?'As the headliner, and as support too':'');
+  else if(rep.length>1)add(all?'Most seen':'On repeat',all?`<b>${rep.length}</b> acts you keep going back to`:`<b>${rep.length}</b> acts you saw more than once`,wall(rep.map(o=>({a:o.a,note:cap(times(o.n))}))));
 
   /* where */
   const vc=new Map();for(const g of gs){const v=M.V.get(key(g.venue));if(v)vc.set(v,(vc.get(v)||0)+1)}
   const vs=[...vc].sort((a,b)=>b[1]-a[1]||a[0].name.localeCompare(b[0].name)),newV=vs.filter(([v])=>{const f=v.gigs.find(g=>was.has(g));return f&&f.date.slice(0,4)===y});
-  if(vs.length>1)add('Where',`<b>${vs.length}</b> stadiums${newV.length&&!firstYear?`, ${newV.length===vs.length?'all':newV.length} of them new`:''}`,chipsOf(vs.map(([v,c])=>esc(v.name)+(c>1?' ×'+c:''))),vs[0][1]>1&&vs[1][1]<vs[0][1]?`${esc(vs[0][0].name)} saw the most of you: ${vs[0][1]} gigs`:'');
-  else if(vs.length===1){const v=vs[0][0],been=v.gigs.filter(g=>was.has(g)&&g.date.slice(0,4)<=y).length;
-    if(n>1)add('Where',`Every gig was at ${nm(v)}`,'',v.city&&!key(v.name).includes(key(v.city))?esc(v.city):'');
-    else if(newV.length&&!firstYear)add('Where',`A new stadium: ${nm(v)}`,'',v.city&&!key(v.name).includes(key(v.city))?esc(v.city):'');
+  if(vs.length>1)add('Where',`<b>${vs.length}</b> stadiums${newV.length&&!firstYear?`, ${newV.length===vs.length?'all':newV.length} of them new`:''}`,chipsOf(vs.map(([v,c])=>esc(v.name)+(c>1?' ×'+c:''))),vs[0][1]>1&&vs[1][1]<vs[0][1]?`${esc(vs[0][0].name)} ${all?'has seen':'saw'} the most of you: ${vs[0][1]} gigs`:'');
+  else if(vs.length===1){const v=vs[0][0],been=v.gigs.filter(g=>was.has(g)&&(all||g.date.slice(0,4)<=y)).length,town=v.city&&!key(v.name).includes(key(v.city))?esc(v.city):'';
+    if(n>1)add('Where',`Every gig ${all?'has been':'was'} at ${nm(v)}`,'',town);
+    else if(newV.length&&!firstYear)add('Where',`A new stadium: ${nm(v)}`,'',town);
     else if(been>1)add('Where',`Back at ${nm(v)}`,'',`Your ${ord(been)} time there`)}
   const towns=[...new Map(gs.map(g=>String(g.city||'').trim()).filter(Boolean).map(c=>[key(c),c])).values()];
   if(towns.length>1)add('On the road',`<b>${towns.length}</b> towns and cities`,chipsOf(towns.map(esc)));
 
-  /* how far, once home is set and the stadiums have been placed on the map */
-  const trips=home?gs.map(g=>({g,at:geo[key(g.venue)]})).filter(x=>x.at).map(x=>({g:x.g,mi:milesBetween(home,x.at)})):[];
+  /* how far. Without a home town the slide asks for one, so it is never silently missing */
+  const trips=tripsOf(gs);
   if(trips.length){
-    const far=trips.reduce((a,b)=>b.mi>a.mi?b:a),near=trips.reduce((a,b)=>b.mi<a.mi?b:a),total=trips.reduce((t,x)=>t+2*x.mi,0),from=esc(String(home.name||'home').split(',')[0]);
-    if(far.mi>=2)add('Furthest from home',n===1?`You went <b>${num(far.mi)} miles</b> for ${esc(far.g.artist)}`:`The furthest you went was for <b>${esc(far.g.artist)}</b>`,n===1?'':`<p class="big">${num(far.mi)}<small>miles</small></p>`,`${esc(place(far.g))}, from ${from}`+(n>1&&near.g!==far.g?` · Closest to home: ${esc(near.g.venue)}, ${near.mi<1?'under a mile':num(near.mi)+(Math.round(near.mi)===1?' mile':' miles')}`:''));
+    const far=trips.reduce((a,b)=>b.mi>a.mi?b:a),near=trips.reduce((a,b)=>b.mi<a.mi?b:a),total=trips.reduce((t,x)=>t+2*x.mi,0),from=esc(String(home.name||'home').split(',')[0]),fa=M.A.get(key(far.g.artist));
+    add('Furthest from home',n===1?`You travelled for <b>${esc(far.g.artist)}</b>`:`You went the furthest for <b>${esc(far.g.artist)}</b>`,(fa?hero(fa):'')+`<p class="sub">${cap(mi(far.mi))} from ${from}</p>`,esc(place(far.g)+(n>1?', '+day(far.g):''))+(n>1&&near.g!==far.g?` · Closest to home: ${esc(near.g.venue)}, ${mi(near.mi)}`:''),'far');
     if(n>1&&trips.length===n&&total>=5)add('Miles for music','There and back, about',`<p class="big">${num(total)}</p><p class="sub">miles for live music</p>`,'In a straight line from home to each gig and back');
-  }
+  }else if(!home)S.push({k:ci++%5,id:'far',h:`<p class="se">Furthest from home</p><h2 class="sh">How far ${all?'have you gone':'did you go'} for a gig?</h2><p class="sfoot">Add your home town once. This slide then shows the gig you travelled furthest for, and how many miles you covered.</p><div class="sa"><button class="go" type="button" data-st="home">Add your home town</button></div>`});
 
   /* the biggest act and the smallest, by fans on Deezer */
-  const known=A.filter(o=>!PIN.has(o.a.k)&&fans[o.a.k]>0).sort((a,b)=>fans[b.a.k]-fans[a.a.k]);
-  const count=f=>f>=1e6?(f/1e6).toFixed(1).replace(/\.0$/,'')+' million':num(f);
+  const known=knownFans(A),count=f=>f>=1e6?(f/1e6).toFixed(1).replace(/\.0$/,'')+' million':num(f);
   if(known.length>1){
-    add('The biggest name',`The biggest act you saw was ${nm(known[0].a)}`,hero(known[0].a),count(fans[known[0].a.k])+' fans on Deezer');
+    add('The biggest name',`The biggest act you ${all?'have seen is':'saw was'} ${nm(known[0].a)}`,hero(known[0].a),count(fans[known[0].a.k])+' fans on Deezer');
     const sm=known[known.length-1],f=fans[sm.a.k];
     if(known.length>2&&f<5000)add('Best kept secret',`And you can say you saw ${nm(sm.a)} first`,hero(sm.a),`${count(f)} ${f===1?'fan':'fans'} on Deezer so far`);
   }
@@ -780,13 +847,15 @@ function slides(y){
 
   /* the bucket list */
   const ticked=[...new Set(gs.filter(g=>g.fromBucket).map(g=>M.A.get(key(g.artist))).filter(Boolean))],left=latest?M.wishes.length:0;
-  if(ticked.length)add('Bucket list',ticked.length===1?`You ticked off ${nm(ticked[0])}`:`<b>${ticked.length}</b> ticked off the bucket list`,ticked.length===1?hero(ticked[0]):wall(ticked),left?`${left} still to see`:'');
+  if(ticked.length)add('Bucket list',ticked.length===1?`You ${all?'have ticked':'ticked'} off ${nm(ticked[0])}`:`<b>${ticked.length}</b> ticked off the bucket list`,ticked.length===1?hero(ticked[0]):wall(ticked),left?`${left} still to see`:'');
   else if(left)add('Bucket list',`<b>${left}</b> still on the bucket list`,wall(M.wishes.map(g=>M.A.get(key(g.artist))).filter(Boolean)));
 
-  /* what is already booked, on the most recent year only */
+  /* what is already booked, on the most recent year and on all time */
   if(latest&&M.up.length){const ua=[...new Set(M.up.map(g=>M.A.get(key(g.artist))).filter(Boolean))];add('Coming up',`<b>${M.up.length}</b> already booked`,wall(ua),`Next: ${esc(M.up[0].artist)}, ${esc(when(M.up[0]))}`)}
 
-  S.push({k:'d',h:`<p class="se">${y} in gigs</p><h2 class="sh">${sofar?'That is your year so far':'That was your year'}</h2><div class="rs">${R.stats.map(([c,l],j)=>`<div class="rb k${j}"><b>${c}</b>${l}</div>`).join('')}</div>${wall(A.map(o=>o.a),{bare:1,max:8})}<div class="sa"><button class="go" type="button" data-st="pic">Make a picture to share</button><button type="button" data-st="again">Play it again</button></div>`});
+  /* the last slide is the whole thing as one picture */
+  const ready=pic0&&pic0.y===y;
+  S.push({k:'d',id:'end',h:`<p class="se">${all?'All time':y+' in gigs'+(sofar?', so far':'')}</p>${ready?`<img class="sum" src="${pic0.url}" alt="${esc(pic0.alt||'')}">`:'<div class="sum">Making your picture</div>'}<div class="sa two"><button class="go" type="button" data-st="share"${ready?'':' disabled'}>Share or save</button><button type="button" data-st="again">Play again</button></div>`});
   return S;
 }
 /*<story>*/
@@ -815,10 +884,11 @@ function storyGo(d){if(!sty)return;const i=sty.i+d;if(i>=sty.deck.length)return 
 stEl.addEventListener('click',e=>{
   const b=e.target.closest('[data-st]');if(!b||!sty)return;
   if(sty.skip){sty.skip=false;return}
-  const a=b.dataset.st,y=sty.y;
+  const a=b.dataset.st;
   if(a==='close')storyClose();else if(a==='next')storyGo(1);else if(a==='back')storyGo(-1);
   else if(a==='again'){sty.i=0;storyDraw()}
-  else if(a==='pic'){storyClose();makePic(y)}
+  else if(a==='share')sharePic();
+  else if(a==='home'){storyClose();askHome()}
 });
 stEl.addEventListener('pointerdown',e=>{
   if(!sty||!e.target.closest('.tap'))return;
@@ -838,22 +908,23 @@ document.addEventListener('keydown',e=>{
 
 const views={
   recap(){
-    const y=recapYear(),R=recap(y),ys=[...new Set(M.seen.map(g=>g.date.slice(0,4)))].sort(),i=ys.indexOf(y),nv=(k,ic,w)=>k?`<a class="nv" href="#recap-${k}" aria-label="${w} year, ${k}">${ic}</a>`:'<span class="nv"></span>';
+    const y=recapYear(),all=y==='all',R=recap(y),ys=[...new Set(M.seen.map(g=>g.date.slice(0,4)))].sort().concat('all'),i=ys.indexOf(y),nv=(k,ic,w)=>k?`<a class="nv" href="#recap-${k}" aria-label="${k==='all'?'All time':w+' year, '+k}">${ic}</a>`:'<span class="nv"></span>';
     const home=homeRec(),hasPic=pic0&&pic0.y===y;
     return `<section class="grp rcp"><a class="lk bk" href="#gigs">${BACK}All gigs</a>
-<div class="mt">${nv(ys[i-1],BACK,'Earlier')}<h2>${y} in gigs<span>${y===M.t.slice(0,4)?'So far. It grows with every gig you add':'Your year, added up'}</span></h2>${nv(ys[i+1],CHEV,'Later')}</div>
-<button class="go play" type="button" data-play="${y}">Play your ${y}</button>
+<div class="mt">${nv(ys[i-1],BACK,'Earlier')}<h2>${all?'All time':y+' in gigs'}<span>${all?'Every gig, added up':y===M.t.slice(0,4)?'So far. It grows with every gig you add':'Your year, added up'}</span></h2>${nv(ys[i+1],CHEV,'Later')}</div>
+<button class="go play" type="button" data-play="${y}">${all?'Play all time':'Play your '+y}</button>
 <div class="rs">${R.stats.map(([n,l],j)=>`<div class="rb k${j}"><b>${n}</b>${l}</div>`).join('')}</div>
 <div class="stk">${R.acts.map(o=>`<div class="sk"><span class="art k${o.a.c}" data-art="${esc(o.a.k)}"><i>${esc(ini(o.a.name))}</i>${art(o.a.name)}</span><b>${esc(o.a.name)}${o.n>1?`<small>×${o.n}</small>`:''}</b></div>`).join('')}</div>
-${hasPic?`<img class="rpic" src="${pic0.url}" alt="Picture of your ${y} recap">`:''}
+${hasPic?`<img class="rpic" src="${pic0.url}" alt="${esc(pic0.alt||'')}">`:''}
 <div class="da">${hasPic?'<button type="button" data-share="1">Share or save the picture</button>':`<button type="button" data-pic="${y}">Make a picture to share</button>`}</div>
-${home&&!homeEdit?`<p class="src">Miles are measured from ${esc(home.name)}. <button type="button" data-home="edit">Change</button></p>`:`<form class="hm" data-home="save"><div class="field"><label for="hm">Home town<i>adds how far you travelled</i></label><input id="hm" name="h" autocomplete="off" enterkeyhint="done" placeholder="Nearest town" value="${home?esc(String(home.name).split(',')[0]):''}"></div><button type="submit">Save</button></form>`}</section>`;
+${home&&!homeEdit?`<p class="src">Miles are measured from ${esc(home.name)}. <button type="button" data-home="edit">Change</button></p>`:`<form class="hm" data-home="save"><div class="field"><label for="hm">Home town<i>adds the furthest gig from home</i></label><input id="hm" name="h" autocomplete="off" enterkeyhint="done" placeholder="Nearest town" value="${home?esc(String(home.name).split(',')[0]):''}"></div><button type="submit">Save</button></form>`}</section>`;
   },
   gigs(){
     if(!M.dated.length)return empty('No gigs logged yet','Add the first one you remember. Every artist you add is saved to the dropdown, so the next time you see them it is one tap and their count goes up.','Add a gig');
     let h='';const by={};
     if(M.up.length)h+=`<section class="grp up"><h2>Coming up<span>${M.up.length} booked</span></h2><div class="passes">${M.up.map((g,i)=>pass(g,i)).join('')}</div></section>`;
     for(const g of M.seen)(by[g.date.slice(0,4)]??=[]).push(g);
+    if(M.seen.length)h+=`<a class="alltime" href="#recap-all"><span><b>All-time recap</b>Every gig you have been to, added up</span>${CHEV}</a>`;
     for(const y of Object.keys(by).sort().reverse())h+=`<section class="grp yr"><h2>${esc(y)}<a class="lk" href="#recap-${esc(y)}" aria-label="${esc(y)} recap, ${plural(by[y].length,'gig')}">${plural(by[y].length,'gig')} · Recap${CHEV}</a></h2><div class="grid">${by[y].reverse().map(g=>ticket(g)).join('')}</div></section>`;
     return h;
   },
@@ -930,8 +1001,9 @@ function render(){
   list.innerHTML=first?'<p class="load">Loading your gigs</p>':views[v]();
   fillArt();
   /* opening a year plays its slideshow. Leaving the recap, by the back button say, closes it */
-  if(sty&&v!=='recap')storyClose();
-  if(v==='recap'&&!first){warmFans();warmGeo();if(entered)storyOpen(recapYear(),slides(recapYear()))}
+  if(sty&&(v!=='recap'||sty.y!==recapYear()))storyClose();
+  if(!first){warmFans();warmGeo()}
+  if(v==='recap'&&!first){if(entered)playYear(recapYear());else if(sty){storyRefresh();if(!pic0||pic0.y!==sty.y)makePic(sty.y,true)}}
 }
 function note(s){$('note').textContent=s;$('note').hidden=!s}
 function toast(s,ms){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},ms||3800)}
@@ -1148,8 +1220,8 @@ $('vsort').addEventListener('click',e=>{vdesc=!vdesc;e.currentTarget.textContent
 list.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.add)return openForm(b.dataset.add);
-  if(b.dataset.play)return storyOpen(b.dataset.play,slides(b.dataset.play));
-  if(b.dataset.home==='edit'){homeEdit=true;render();const h=$('hm');if(h)h.focus();return}
+  if(b.dataset.play)return playYear(b.dataset.play);
+  if(b.dataset.home==='edit')return askHome();
   if(b.dataset.pic)return makePic(b.dataset.pic);
   if(b.dataset.share)return sharePic();
   if(b.dataset.venue!==undefined){vopen=vopen===b.dataset.venue?null:b.dataset.venue;return render()}
