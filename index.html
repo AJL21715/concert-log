@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Concert Log</title>
-<meta name="theme-color" content="#0D0E12">
+<meta name="theme-color" content="#111113">
 <meta name="color-scheme" content="dark">
+<script>/* light mode, if this device chose it, is applied before the page paints */try{if(localStorage.getItem('cl.theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Gigs">
@@ -13,42 +14,58 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0D0E12;--surface:#1A1C24;--pop:#20222B;--hi:#2E313D;--line:#2B2E39;--edge:#363946;--tile:#272A34;--uptile:#3B2F14;--uptx:#F6C867;--text:#F2F2F5;--soft:#C9CBD6;--mute:#A3A6B4;--accent:#F2B84B;--onaccent:#17130A;--onsoft:#4A3A12;--ring:rgba(242,184,75,.18);--btn:#F2F2F5;--ink:#0D0E12;--danger:#FF8A80;--head:"Space Grotesk",system-ui,sans-serif}
+:root{color-scheme:dark;--bg:#111113;--surface:#1C1C20;--pop:#222227;--hi:#2E2E34;--line:#2D2D32;--edge:#3A3A41;--tile:#27272C;--text:#F3F3F1;--soft:#C9C9C6;--mute:#9D9DA0;--ph:#8E8E96;--accent:#B8C0FF;--ring:rgba(184,192,255,.2);--btn:#F3F3F1;--btnhov:#fff;--ink:#111113;--danger:#FF8A80;--shadow:rgba(0,0,0,.45);--cardsh:none;--pink:#14161C;--psoft:#3A3D46;--head:"Bricolage Grotesque",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light;--bg:#F6F6F4;--surface:#FFFFFF;--pop:#FFFFFF;--hi:#EFEFEC;--line:#E6E6E2;--edge:#CFCFCA;--tile:#EDEDEA;--text:#14161C;--soft:#3F434C;--mute:#5F636E;--ph:#6B6F7A;--accent:#3F46C8;--ring:rgba(63,70,200,.18);--btn:#14161C;--btnhov:#000;--ink:#FFFFFF;--danger:#B3261E;--shadow:rgba(20,22,28,.2);--cardsh:0 1px 2px rgba(20,22,28,.07)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1040px;margin:0 auto;padding-top:calc(clamp(24px,4vw,44px) + env(safe-area-inset-top,0px));padding-bottom:calc(40px + env(safe-area-inset-bottom,0px));padding-left:max(5vw,20px,env(safe-area-inset-left,0px));padding-right:max(5vw,20px,env(safe-area-inset-right,0px))}
-h1,h2,.tally b,.stub b,.tk strong,.ar strong,.ar b,.vh strong,.vh b,.next strong,.nc b{font-family:var(--head)}
+h1,h2,.tally b,.stub b,.ps strong{font-family:var(--head)}
 .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 40px;padding:0 4px}
-h1{margin:0;font-size:clamp(26px,4.4vw,38px);line-height:1.2;font-weight:700;letter-spacing:-.02em}
-/* next concert: the one loud block on the page */
-.next{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:start;margin-top:14px;padding:20px;border-radius:24px;background:var(--accent);color:var(--onaccent)}
-.nl{font-size:13px;font-weight:600;color:var(--onsoft)}
-.nc{grid-row:1/3;grid-column:2;display:grid;justify-items:end;gap:2px;font-size:12px;font-weight:600;color:var(--onsoft);white-space:nowrap}
-.nc b{font-size:28px;line-height:34px;font-weight:700;letter-spacing:-.02em;color:var(--onaccent)}
-.nc.big b{font-size:48px;line-height:48px;letter-spacing:-.03em}
-.next strong{font-size:clamp(30px,5vw,42px);line-height:1.15;font-weight:700;letter-spacing:-.02em;overflow-wrap:anywhere}
-.nw,.np,.ns{grid-column:1/-1;font-size:14.5px;line-height:21px;overflow-wrap:anywhere}
-.nw{font-weight:600;margin-top:6px}
-.ns{color:var(--onsoft)}
-.next :focus-visible{outline-color:var(--onaccent)}
-.tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 0;font-size:12px;line-height:16px;color:var(--mute)}
-.tally span{display:grid;align-content:start;gap:2px;padding:12px 12px 13px;border-radius:16px;background:var(--surface)}
-.tally b{font-size:24px;line-height:28px;font-weight:700;color:var(--text)}
-.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+h1{margin:0;font-size:clamp(30px,4.4vw,40px);line-height:1.2;font-weight:800;letter-spacing:-.02em}
+.tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:520px;margin:12px 4px 0;font-size:12.5px;line-height:17px;color:var(--mute)}
+.tally span{display:grid;align-content:start;gap:1px}
+.tally b{font-size:26px;line-height:30px;font-weight:800;color:var(--text)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}
 .tabs{display:flex;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:none}
-.tabs a{display:flex;align-items:center;gap:7px;height:44px;padding:0 13px;border-radius:14px;font-size:14px;font-weight:500;color:var(--mute);text-decoration:none;white-space:nowrap}
-.tabs svg{flex:none;width:18px;height:18px}
+.tabs a{display:flex;align-items:center;height:44px;padding:0 11px;border-radius:999px;font-size:14px;font-weight:500;color:var(--soft);text-decoration:none;white-space:nowrap}
 .tabs a:hover{color:var(--text)}
-.tabs a[aria-current]{background:var(--tile);color:var(--text);font-weight:700}
+.tabs a[aria-current]{background:var(--btn);color:var(--ink);font-weight:600;padding:0 16px}
+/* passes: each gig you are going to is one bright card. The three colours cycle and are the same in light and dark */
+.passes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:12px}
+.ps{display:grid;align-content:start;gap:2px;padding:18px 18px 14px;border-radius:22px;background:#FFD166;color:var(--pink)}
+.ps.c1{background:#9BE7C4}
+.ps.c2{background:#B8C0FF}
+.ps.first{grid-column:1/-1}
+.next{margin-top:16px;padding-bottom:18px}
+.pt{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.pw{font-size:12px;line-height:16px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding-top:5px}
+.pc{flex:none;font-size:12.5px;line-height:16px;font-weight:700;padding:5px 11px;border-radius:999px;background:var(--pink);color:#fff;white-space:nowrap}
+.ps strong{font-size:30px;line-height:1.08;font-weight:800;letter-spacing:-.02em;margin:8px 0 4px;overflow-wrap:anywhere}
+.ps.first strong{font-size:clamp(38px,6vw,46px)}
+.pp{font-size:14.5px;line-height:21px;font-weight:600;overflow-wrap:anywhere}
+.px{font-size:13.5px;line-height:20px;color:var(--psoft);overflow-wrap:anywhere}
+/* the next concert has its words on the left and the artist's picture, when this device has one, on the right */
+.pb{display:flex;align-items:flex-end;justify-content:space-between;gap:14px}
+.pb>div{flex:1;display:grid;gap:2px}
+.pa{flex:none;width:clamp(84px,24vw,132px);aspect-ratio:1;border-radius:18px;overflow:hidden;background:rgba(20,22,28,.1)}
+.pa:empty{display:none}
+.pa img{display:block;width:100%;height:100%;object-fit:cover}
+.pf{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
+.pm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12.5px;line-height:18px;font-weight:500;color:var(--psoft)}
+.pm b{font-weight:700;color:var(--pink)}
+.pm b::before{content:"\2713\00a0"}
+.ps .ed{margin:0;border-radius:50%;background:rgba(20,22,28,.1);color:var(--pink)}
+.ps .ed:hover{background:rgba(20,22,28,.18);color:var(--pink)}
+.ps :focus-visible{outline-color:var(--pink)}
 button{font:600 15px/1 Inter,system-ui,sans-serif;cursor:pointer;border-radius:999px;min-height:44px;padding:0 18px;border:1px solid var(--edge);background:none;color:var(--text)}
 button:hover{background:var(--surface)}
 button:active{transform:translateY(1px)}
 .go{background:var(--btn);color:var(--ink);border-color:var(--btn)}
-.go:hover{background:#fff}
+.go:hover{background:var(--btnhov)}
 .go.sm{min-height:38px;padding:0 13px;font-size:13px}
 .lk{display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:0 13px;border:1px solid var(--edge);border-radius:999px;font-size:13px;font-weight:600;color:var(--text);text-decoration:none;white-space:nowrap}
 .lk:hover{background:var(--surface)}
@@ -58,50 +75,91 @@ button:active{transform:translateY(1px)}
 .note{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:18px 0 0;font-size:14px;color:var(--soft)}
 .load{margin:24px 0 0;color:var(--mute)}
 h2{font-size:17px;line-height:1.3;font-weight:600;margin:0}
-/* every section is its own card: a header strip, then rows divided by a line above each */
-.grp{margin-top:14px;padding:0 16px;border-radius:20px;background:var(--surface)}
-.grp>h2{display:flex;align-items:center;gap:10px;height:52px;font-size:16px;line-height:1}
-.grp>h2::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:var(--mute)}
-.grp.up>h2::before{background:var(--accent)}
-.grp>h2 span{margin-left:auto;font:500 12.5px/1 Inter,system-ui,sans-serif;color:var(--mute);background:var(--tile);padding:5px 10px;border-radius:999px;white-space:nowrap}
+/* a section is a heading with its count, then one card of rows. Each year gets the big heading */
+.grp{margin-top:26px}
+.grp>h2{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 4px 10px;font-size:22px;line-height:28px;font-weight:800;letter-spacing:-.01em}
+.grp.yr>h2{font-size:34px;line-height:40px;letter-spacing:-.02em}
+.grp>h2 span{font:500 13px/1 Inter,system-ui,sans-serif;letter-spacing:0;color:var(--mute);white-space:nowrap}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));column-gap:40px}
-.tk{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
-.stub{flex:none;width:54px;min-height:56px;padding:6px 2px;border-radius:12px;background:var(--tile);display:grid;place-content:center;justify-items:center;gap:2px}
-.stub b{font-size:20px;line-height:22px;font-weight:700}
-.stub span{font-size:10.5px;line-height:13px;font-weight:600;white-space:nowrap}
-.up .stub{background:var(--uptile);color:var(--uptx)}
+/* the card. Each row draws a line above itself and sits 1px up, so the first line of every column is clipped away */
+.grp>.grid{padding:0 14px;border-radius:18px;background:var(--surface);box-shadow:var(--cardsh);overflow:hidden}
+.tk{display:flex;align-items:center;gap:10px;margin-top:-1px;padding:12px 0;border-top:1px solid var(--line)}
+.stub{flex:none;width:52px;display:grid;gap:1px}
+.stub b{font-size:18px;line-height:20px;font-weight:700}
+.stub span{font-size:11px;line-height:14px;font-weight:500;color:var(--mute);white-space:nowrap}
+.up .stub b{color:var(--accent)}
 .body{flex:1;display:grid;gap:1px}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.tk strong{font-size:16px;line-height:22px;font-weight:600;overflow-wrap:anywhere}
+.tk strong{font-size:15.5px;line-height:21px;font-weight:600;overflow-wrap:anywhere}
 .done strong{text-decoration:line-through;text-decoration-color:var(--accent);text-decoration-thickness:2px}
-.where{font-size:13.5px;line-height:19px;color:var(--soft);overflow-wrap:anywhere}
-.with,.notes{font-size:13px;line-height:18px;color:var(--mute);overflow-wrap:anywhere}
-.meta{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;font-size:12.5px;line-height:18px;color:var(--mute);margin-top:3px}
+.where{font-size:13px;line-height:18px;color:var(--soft);overflow-wrap:anywhere}
+.with,.notes{font-size:12.5px;line-height:17px;color:var(--mute);overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12px;line-height:17px;color:var(--mute);margin-top:2px}
 .meta .st{flex:1 1 100%}
-.chip,.stamp{flex:none;font-size:12px;line-height:16px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--uptile);color:var(--uptx);white-space:nowrap}
+.chip{flex:none;font-size:12px;line-height:16px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--tile);color:var(--accent);white-space:nowrap}
+.stamp{font-weight:600;color:var(--accent)}
 .stamp::before{content:"\2713\00a0"}
-.ed{flex:none;width:44px;height:44px;margin-right:-12px;padding:0;border:0;color:var(--mute);display:grid;place-items:center}
+.ed{flex:none;width:44px;height:44px;margin-right:-10px;padding:0;border:0;color:var(--mute);display:grid;place-items:center}
 .ed:hover{background:none;color:var(--text)}
-.ar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:baseline;padding:14px 0;border-top:1px solid var(--line)}
-.ar strong,.vh strong{font-size:16px;line-height:22px;font-weight:600;overflow-wrap:anywhere}
-.ar b,.vh b{font-size:22px;line-height:1;font-weight:600}
-.ar b small,.vh b small{font:400 12.5px Inter,system-ui,sans-serif;color:var(--mute);margin-left:5px}
-.track{grid-column:1/-1;height:5px;border-radius:3px;background:var(--tile)}
-.track i{display:block;height:100%;border-radius:3px;background:var(--accent)}
-.sub{grid-column:1/-1;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
-.vbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-top:14px}
+.vbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px;margin-top:22px}
 .vbar .field{flex:1 1 220px}
 .vbar button{min-height:52px}
-.vlist{display:grid}
-.vr{border-top:1px solid var(--line)}
-.vh{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:baseline;text-align:left;border:0;border-radius:0;padding:14px 0;font:inherit}
-.vh:hover{background:none}
-.vh strong{display:block}
-.vn span{font-size:13.5px;color:var(--soft)}
-.vm{grid-column:1/-1;font-size:13px;font-weight:500;color:var(--soft);text-decoration:underline;text-underline-offset:3px}
-.vr .grid{grid-template-columns:minmax(0,1fr);background:var(--bg);border-radius:14px;padding:0 14px;margin-bottom:14px}
-.vr .tk:first-child{border-top:0}
-.empty{background:var(--surface);border-radius:20px;padding:clamp(22px,5vw,36px);max-width:620px;margin-top:14px}
+/* boxes: every stadium and every artist is a tile. A stadium takes one of five colours from its name, an artist shows their picture. Tapping one opens it across the row with its gigs underneath */
+.boxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,158px),1fr));gap:12px}
+.bw{display:flex;flex-direction:column}
+.bw.open{grid-column:1/-1}
+.k0{--c:#FFD166}.k1{--c:#9BE7C4}.k2{--c:#B8C0FF}.k3{--c:#FFB59E}.k4{--c:#F5B4DC}
+.bx{flex:1;display:flex;flex-direction:column;align-items:stretch;gap:2px;width:100%;min-height:136px;padding:14px;border:0;border-radius:20px;background:var(--c);color:var(--pink);font:inherit;text-align:left}
+button.bx:hover{background:var(--c)}
+.bx :focus-visible,.bx:focus-visible{outline-offset:3px}
+.bx strong{font-family:var(--head);font-size:17px;line-height:1.2;font-weight:700;overflow-wrap:anywhere}
+.bt{font-size:12.5px;line-height:17px;font-weight:500;overflow-wrap:anywhere}
+.bb{margin-top:auto;padding-top:12px;display:grid;gap:1px;font-size:12px;line-height:16px;font-weight:500;color:var(--psoft)}
+.bb b{font:800 24px/26px var(--head);color:var(--pink)}
+.bb b small{font:500 12.5px Inter,system-ui,sans-serif;margin-left:5px}
+.bm{margin-top:6px;font-size:12px;line-height:16px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.bx.todo,button.bx.todo:hover{background:none}
+.bx.todo{border:2px dashed var(--edge);color:var(--text)}
+.todo .bb{color:var(--mute)}
+.bx.ab,button.bx.ab:hover{background:var(--surface)}
+.bx.ab{padding:0;gap:0;color:var(--text);box-shadow:var(--cardsh);overflow:hidden}
+.art{position:relative;flex:none;display:grid;place-items:center;width:100%;aspect-ratio:1;background:var(--c);color:var(--pink);font:800 38px/1 var(--head)}
+.art i{font-style:normal}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ai{display:grid;align-content:start;gap:2px;padding:12px 14px 14px;font-size:12.5px;line-height:17px;font-weight:400;color:var(--mute)}
+.ai strong{color:var(--text)}
+.ac{font-size:13px;font-weight:600;color:var(--soft)}
+.hl{font-weight:600;color:var(--accent)}
+.bw.open .bx{min-height:0}
+.bw.open .ab{flex-direction:row}
+.bw.open .art{width:116px;align-self:flex-start;font-size:30px}
+.bw .grid{grid-template-columns:minmax(0,1fr);margin-top:8px;padding:0 14px;border-radius:18px;background:var(--surface);box-shadow:var(--cardsh);overflow:hidden}
+/* calendar: the next twelve months as tiles with how many gigs are booked in each. A month opens day by day: a dot under a day means a gig, the ring is today */
+.months{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mo{display:flex;flex-direction:column;align-items:flex-start;min-height:116px;padding:10px 12px 12px;border-radius:18px;background:var(--surface);box-shadow:var(--cardsh);color:var(--mute);text-decoration:none}
+.mn{display:flex;align-items:baseline;gap:6px;font-size:14px;line-height:18px;font-weight:600}
+.mn small{font-size:11.5px;font-weight:500}
+.mo.on{background:#FFD166;color:var(--pink)}
+.mo b{font:800 36px/38px var(--head);margin-top:4px}
+.mb{font-size:12px;line-height:16px;font-weight:700}
+.mw{font-size:11.5px;line-height:15px;color:var(--psoft);margin-top:4px;overflow-wrap:anywhere}
+.lk.bk{min-height:44px;padding:0 16px 0 10px}
+.mt{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 12px}
+.mt h2{display:grid;justify-items:center;gap:4px;font-size:24px;line-height:28px;font-weight:800;letter-spacing:-.01em;text-align:center}
+.mt h2 span{font:600 12.5px/16px Inter,system-ui,sans-serif;letter-spacing:0;color:var(--mute)}
+.nv{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--edge);color:var(--text)}
+a.nv:hover{background:var(--surface)}
+span.nv{visibility:hidden}
+.cal{padding:16px 8px 14px;border-radius:18px;background:var(--surface);box-shadow:var(--cardsh)}
+.wk,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));max-width:520px;margin:0 auto}
+.wk{margin-bottom:6px;font-size:12px;line-height:16px;font-weight:600;color:var(--mute);text-align:center}
+.days{gap:4px 0}
+.dy{justify-self:center;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;font-size:15px;line-height:1;font-weight:500;color:var(--text)}
+.dy.gone{color:var(--mute)}
+.dy.now{box-shadow:inset 0 0 0 2px var(--edge);font-weight:700}
+.dy.on{position:relative;font-weight:700}
+.dy.on::after{content:"";position:absolute;left:50%;bottom:4px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--accent)}
+.empty{background:var(--surface);box-shadow:var(--cardsh);border-radius:20px;padding:clamp(22px,5vw,36px);max-width:620px;margin-top:22px}
 .empty h2{margin:0 0 8px;padding:0;border:0;font-size:22px}
 .empty p{margin:0 0 18px;max-width:52ch;color:var(--soft)}
 .panel{display:grid;gap:18px;scroll-margin-top:12px}
@@ -109,7 +167,7 @@ h2{font-size:17px;line-height:1.3;font-weight:600;margin:0}
 .panel p,.panel ol{margin:0;max-width:64ch;font-size:15px;color:var(--soft)}
 .panel ol{padding-left:1.3em;display:grid;gap:6px}
 .panel a{color:var(--accent);font-weight:600}
-#setup{margin-top:22px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:20px}
+#setup{margin-top:22px;background:var(--surface);box-shadow:var(--cardsh);border-radius:22px;padding:20px}
 #setup .field input{background:var(--bg)}
 #f{max-width:560px;margin:0 auto}
 .fh{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
@@ -128,14 +186,14 @@ h2{font-size:17px;line-height:1.3;font-weight:600;margin:0}
 .field input,.field select{font:500 16px Inter,system-ui,sans-serif;width:100%;height:52px;padding:0 16px;border:1px solid var(--edge);border-radius:12px;background:var(--surface);color:var(--text);outline:none}
 .field input[type=date],.field input[type=time]{-webkit-appearance:none;appearance:none;display:block;text-align:left}
 .field input::-webkit-date-and-time-value{text-align:left}
-.field input::placeholder{color:#9093A3;font-weight:400}
+.field input::placeholder{color:var(--ph);font-weight:400}
 .field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--ring)}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:12px}
 #gigFields{display:grid;gap:18px}
 .check{grid-column:1/-1;display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:14.5px;font-weight:500;cursor:pointer}
 .check input{-webkit-appearance:none;appearance:none;flex:none;width:46px;height:28px;margin:0;border-radius:999px;cursor:pointer;background:radial-gradient(circle at 14px 50%,var(--mute) 0 11px,transparent 11.5px),var(--edge)}
 .check input:checked{background:radial-gradient(circle at 32px 50%,var(--ink) 0 11px,transparent 11.5px),var(--accent)}
-.opts{position:absolute;z-index:5;top:100%;left:0;right:0;margin:6px 0 0;padding:4px;list-style:none;background:var(--pop);border:1px solid var(--edge);border-radius:14px;max-height:280px;overflow-y:auto;box-shadow:0 16px 32px rgba(0,0,0,.5)}
+.opts{position:absolute;z-index:5;top:100%;left:0;right:0;margin:6px 0 0;padding:4px;list-style:none;background:var(--pop);border:1px solid var(--edge);border-radius:14px;max-height:280px;overflow-y:auto;box-shadow:0 16px 32px var(--shadow)}
 .opts li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;padding:6px 12px;border-radius:10px;cursor:pointer;font-size:15px;font-weight:500;overflow-wrap:anywhere}
 #venOpts{right:auto;width:min(calc(200% + 12px),calc(100vw - 40px))}
 #cityOpts{left:auto;width:min(calc(200% + 12px),calc(100vw - 40px))}
@@ -145,14 +203,14 @@ h2{font-size:17px;line-height:1.3;font-weight:600;margin:0}
 .opts li.wait{min-height:40px;font-size:13px;font-weight:400;color:var(--mute);cursor:default}
 .opts li.wait:hover{background:none}
 .opts li.pic{justify-content:flex-start;min-height:56px}
-.av{flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;background:#23252F;display:grid;place-items:center;font:600 15px var(--head);color:var(--mute)}
+.av{flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--tile);display:grid;place-items:center;font:600 15px var(--head);color:var(--mute)}
 .av img{display:block;width:100%;height:100%;object-fit:cover}
 .nm{display:grid;gap:1px}
 .nm small{font-size:12.5px;font-weight:400;color:var(--mute)}
 .nm small b{font-weight:500;color:var(--accent)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips:empty{display:none}
-.chips button{min-height:36px;padding:0 10px 0 14px;border:0;font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px;background:#23252F;color:var(--text)}
+.chips button{min-height:36px;padding:0 10px 0 14px;border:0;font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px;background:var(--tile);color:var(--text)}
 .chips button::after{content:"\00d7";font-size:18px;line-height:1;color:var(--mute)}
 .hist{font-size:13.5px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:6px}
 .hist b{font-size:14px;font-weight:600}
@@ -160,24 +218,23 @@ h2{font-size:17px;line-height:1.3;font-weight:600;margin:0}
 .hint{margin:0;font-size:13px;font-weight:500;color:var(--accent)}
 .hint:empty{display:none}
 .acts{display:grid;gap:8px;margin-top:6px}
-#save{min-height:56px;font-size:16px;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+#save{min-height:56px;font-size:16px;box-shadow:0 10px 28px var(--shadow)}
 #del{border-color:transparent;color:var(--danger)}
-footer{margin-top:14px;padding:0 16px;border-radius:20px;background:var(--surface);display:grid;font-size:13px;color:var(--mute)}
-footer span{display:flex;align-items:center;min-height:48px}
-footer button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:10px 0;border:0;border-top:1px solid var(--line);border-radius:0;font-size:14px;line-height:1.3;font-weight:500;color:var(--text);text-align:left}
-footer button::after{content:"";flex:none;width:7px;height:7px;margin-right:4px;border-top:2px solid var(--mute);border-right:2px solid var(--mute);transform:rotate(45deg)}
-footer button:hover{background:none;color:var(--soft)}
-#toast{color:var(--ink);position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--btn);font-size:14px;font-weight:600;padding:12px 18px;border-radius:999px;text-align:center;box-shadow:0 10px 28px rgba(0,0,0,.45)}
-/* phone: the four views sit in a bar along the bottom, with the add button floating above it */
-@media(max-width:600px){.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:calc(168px + env(safe-area-inset-bottom,0px))}
-.bar{margin:0}
-.tabs{position:fixed;z-index:7;left:0;right:0;bottom:0;max-width:none;overflow:visible;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
-.tabs a{flex:1;flex-direction:column;justify-content:center;gap:3px;height:56px;padding:0;font-size:11px}
-.tabs svg{width:22px;height:22px}
-#addBtn{position:fixed;z-index:8;right:16px;bottom:calc(91px + env(safe-area-inset-bottom,0px));flex:none;min-height:56px;padding:0 22px 0 18px;font-size:16px;box-shadow:0 10px 28px rgba(0,0,0,.45)}
-#toast{bottom:calc(163px + env(safe-area-inset-bottom,0px))}
+footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:flex-start;gap:2px;font-size:13px;color:var(--mute)}
+/* appearance: dark or light, chosen per device */
+.look{align-self:stretch;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:12px;font-size:14.5px;font-weight:500;color:var(--text)}
+.look .seg{width:min(100%,230px)}
+footer>span{min-height:28px;display:flex;align-items:center}
+footer>button{border:0;border-radius:4px;min-height:36px;padding:0;font-size:13px;line-height:1.3;font-weight:500;color:var(--soft);text-decoration:underline;text-underline-offset:3px;text-align:left}
+footer>button:hover{background:none;color:var(--text)}
+#toast{color:var(--ink);position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--btn);font-size:14px;font-weight:600;padding:12px 18px;border-radius:999px;text-align:center;box-shadow:0 10px 28px var(--shadow)}
+@media(max-width:600px){.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-bottom:calc(104px + env(safe-area-inset-bottom,0px))}
+.tabs{gap:2px}.tabs a{padding:0 7px;font-size:13.5px}.tabs a[aria-current]{padding:0 13px}
+#addBtn{position:fixed;z-index:8;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));flex:none;min-height:56px;padding:0 22px 0 18px;font-size:16px;box-shadow:0 10px 28px var(--shadow)}
+#toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 .adding .wrap{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}.adding #toast{bottom:calc(18px + env(safe-area-inset-bottom,0px))}}
-@media(prefers-reduced-motion:no-preference){.anim .tk,.anim .ar,.anim .vr{animation:in .25s ease-out both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
+@media(min-width:700px){.months{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){.anim .tk,.anim .bw,.anim .mo,.anim .ps{animation:in .25s ease-out both}@keyframes in{from{opacity:0;transform:translateY(6px)}}}
 </style>
 </head>
 <body>
@@ -204,12 +261,12 @@ footer button:hover{background:none;color:var(--soft)}
   </section>
 
   <div id="app" hidden>
-    <section class="next" id="next" aria-label="Next concert" hidden></section>
     <p class="tally"><span><b id="nSeen">0</b>gigs been to</span><span><b id="nArt">0</b>artists seen</span><span><b id="nWish">0</b>on the bucket list</span></p>
     <div class="bar">
-      <nav class="tabs" aria-label="Views"><a href="#gigs"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 3"/></svg>Gigs</a><a href="#bucket-list"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/></svg>Bucket list</a><a href="#artists"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Artists</a><a href="#stadiums"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/></svg>Stadiums</a></nav>
+      <nav class="tabs" aria-label="Views"><a href="#gigs">Gigs</a><a href="#calendar">Calendar</a><a href="#bucket-list">Bucket list</a><a href="#artists">Artists</a><a href="#stadiums">Stadiums</a></nav>
       <button class="go" id="addBtn" type="button">Add a gig</button>
     </div>
+    <section class="next ps first" id="next" aria-label="Next concert" hidden></section>
     <p class="note" id="note" hidden></p>
     <form class="panel" id="f" autocomplete="off" hidden>
       <div class="fh"><h2 id="fTitle">Add a gig</h2><button type="button" id="cancel" aria-label="Cancel"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -252,6 +309,12 @@ footer button:hover{background:none;color:var(--soft)}
     </div>
     <main id="list"></main>
     <footer>
+      <div class="look"><span id="lookL">Appearance</span>
+        <div class="seg" role="radiogroup" aria-labelledby="lookL">
+          <label><input type="radio" name="theme" value="dark" checked><span>Dark</span></label>
+          <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+        </div>
+      </div>
       <span id="status"></span>
       <button type="button" id="notify" hidden>Turn on concert day notifications</button>
       <button type="button" id="share">Copy a setup link for another device</button>
@@ -270,7 +333,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const key=s=>String(s??'').trim().toLowerCase().replace(/\s+/g,' ');
 const okDate=s=>/^\d{4}-\d\d-\d\d$/.test(s||'');
-const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],LMON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const my=d=>(MON[+d.slice(5,7)-1]||'')+' '+d.slice(0,4);
 const when=g=>g.approx==='year'?'sometime in '+g.date.slice(0,4):g.approx==='month'?'around '+my(g.date):+g.date.slice(8)+' '+my(g.date);
 const ord=n=>{const s=['th','st','nd','rd'],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0])};
@@ -278,6 +341,7 @@ const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 const times=n=>n===1?'once':n===2?'twice':n+' times';
 const pad=n=>String(n).padStart(2,'0');
 const CHEV='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+const BACK='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>';
 const OUT='<svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const now=()=>new Date().toISOString();
@@ -345,7 +409,7 @@ function remove(id){const i=recs.findIndex(r=>r.id===id);if(i>=0)recs[i]={id,del
 function commit(){recs.sort((x,y)=>x.id<y.id?-1:1);ls.set('cl.data',JSON.stringify(recs));build();render();saveImgs();sync()}
 
 /* ---------- derived view of the data ---------- */
-let editId=null,fMode='new',toastT=0,askKey=false,sups=[],vq='',vdesc=true,vopen=null,lastView=null;
+let editId=null,fMode='new',toastT=0,askKey=false,sups=[],vq='',vdesc=true,vopen=null,aopen=null,lastView=null;
 let M={t:today(),n:stamp(),A:new Map(),V:new Map(),dated:[],up:[],seen:[],wishes:[]};
 const place=g=>{const v=String(g.venue||'').trim(),c=String(g.city||'').trim();return v&&c&&!key(v).includes(key(c))?v+', '+c:v||c};
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
@@ -371,10 +435,18 @@ function build(){
   }
   for(const g of wishes)A.get(key(g.artist)).wish=g;
   wishes.sort((a,b)=>String(a.artist).localeCompare(String(b.artist)));
+  /* a box's colour comes from its place in the alphabet, so it stays the same however the list is sorted */
+  for(const m of [A,V])[...m.keys()].sort().forEach((k,i)=>{m.get(k).c=i%5});
   M={t,n,A,V,dated,wishes,up:dated.filter(g=>!past(g)),seen:dated.filter(past)};
 }
 
-const view=()=>({'#bucket-list':'bucket','#artists':'artists','#stadiums':'venues'}[location.hash]||'gigs');
+/* the calendar always opens on its twelve months. One month is #calendar-2027-04, so the back button returns to the months */
+const calMonth=()=>(location.hash.match(/^#calendar-(\d{4}-\d\d)$/)||[])[1]||'';
+const view=()=>location.hash==='#calendar'||calMonth()?'cal':({'#bucket-list':'bucket','#artists':'artists','#stadiums':'venues'}[location.hash]||'gigs');
+const months=()=>{const y=+M.t.slice(0,4),m=+M.t.slice(5,7)-1;return Array.from({length:12},(_,i)=>{const d=new Date(y,m+i,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)})};
+const calOpen=()=>{const c=calMonth();return months().includes(c)?c:''};
+const mname=k=>LMON[+k.slice(5)-1]+' '+k.slice(0,4);
+const ini=n=>String(n).trim().split(/\s+/).slice(0,2).map(w=>[...w][0]||'').join('').toUpperCase();
 const empty=(h,p,btn,mode)=>`<div class="empty"><h2>${h}</h2><p>${p}</p><button class="go" type="button" data-add="${mode||'new'}">${btn}</button></div>`;
 
 function ticket(g,cls,bare){
@@ -388,13 +460,22 @@ function ticket(g,cls,bare){
 <button class="ed" type="button" data-id="${esc(g.id)}" aria-label="Edit ${esc(g.artist)}, ${esc(when(g))}">${CHEV}</button></div>`;
 }
 
+/* a pass: one upcoming gig as a bright card. The first is the next concert, so it carries the start time. As the banner on the other views it has no edit button */
+const togo=g=>{const d=Math.round((Date.parse(g.date)-Date.parse(M.t))/864e5);return g.approx?'Date is a guess':d<1?left(g)+' to go':d===1?'Tomorrow':d+' days to go'};
+function pass(g,i,banner){
+  const first=!i,p=place(g),day=g.approx?'':new Date(+g.date.slice(0,4),+g.date.slice(5,7)-1,+g.date.slice(8)).toLocaleDateString('en-GB',{weekday:'short'})+' ';
+  const inner=`<div class="pt"><span class="pw">${first?'Next concert · ':''}${esc(day+cap(when(g)))}${first&&!g.approx?', '+tm(g):''}</span><span class="pc">${togo(g)}</span></div>${first?'<div class="pb"><div>':''}<strong>${esc(g.artist)}</strong>${p?`<span class="pp">${esc(p)}</span>`:''}${g.support.length?`<span class="px">With ${esc(g.support.join(', '))}</span>`:first?'<span class="px">No support acts added yet</span>':''}${first?`</div><span class="pa" data-art="${esc(key(g.artist))}">${art(g.artist)}</span></div>`:''}`;
+  if(banner)return inner;
+  return `<div class="ps${['',' c1',' c2'][i%3]}${first?' first':''}">${inner}${g.notes?`<span class="px">${esc(g.notes)}</span>`:''}<div class="pf"><span class="pm"><span>Will be your ${ord(g.nth)} time</span>${g.fromBucket?'<b>Bucket list ticked off</b>':''}</span><button class="ed" type="button" data-id="${esc(g.id)}" aria-label="Edit ${esc(g.artist)}, ${esc(when(g))}">${CHEV}</button></div></div>`;
+}
+
 const views={
   gigs(){
     if(!M.dated.length)return empty('No gigs logged yet','Add the first one you remember. Every artist you add is saved to the dropdown, so the next time you see them it is one tap and their count goes up.','Add a gig');
     let h='';const by={};
-    if(M.up.length)h+=`<section class="grp up"><h2>Coming up<span>${M.up.length} booked</span></h2><div class="grid">${M.up.map(g=>ticket(g)).join('')}</div></section>`;
+    if(M.up.length)h+=`<section class="grp up"><h2>Coming up<span>${M.up.length} booked</span></h2><div class="passes">${M.up.map((g,i)=>pass(g,i)).join('')}</div></section>`;
     for(const g of M.seen)(by[g.date.slice(0,4)]??=[]).push(g);
-    for(const y of Object.keys(by).sort().reverse())h+=`<section class="grp"><h2>${esc(y)}<span>${plural(by[y].length,'gig')}</span></h2><div class="grid">${by[y].reverse().map(g=>ticket(g)).join('')}</div></section>`;
+    for(const y of Object.keys(by).sort().reverse())h+=`<section class="grp yr"><h2>${esc(y)}<span>${plural(by[y].length,'gig')}</span></h2><div class="grid">${by[y].reverse().map(g=>ticket(g)).join('')}</div></section>`;
     return h;
   },
   bucket(){
@@ -408,41 +489,55 @@ const views={
     if(done.length)h+=`<section class="grp"><h2>Ticked off<span>${done.length}</span></h2><div class="grid">${done.map(g=>ticket(g,'done')).join('')}</div></section>`;
     return h;
   },
+  cal(){
+    const ms=months(),by={},cur=calOpen();for(const g of M.up)(by[g.date.slice(0,7)]??=[]).push(g);
+    if(cur){
+      const y=+cur.slice(0,4),m=+cur.slice(5)-1,gs=by[cur]||[],n=new Date(y,m+1,0).getDate(),i=ms.indexOf(cur),on={};
+      for(const g of gs)if(!g.approx)(on[+g.date.slice(8)]??=[]).push(g.artist);
+      let cells='<span></span>'.repeat((new Date(y,m,1).getDay()+6)%7);
+      for(let d=1;d<=n;d++){const k=cur+'-'+pad(d),a=on[d],c=k<M.t?' gone':k===M.t?' now':'';cells+=a?`<b class="dy on${c}" role="img" aria-label="${d} ${mname(cur)}: ${esc(a.join(', '))}">${d}</b>`:`<span class="dy${c}">${d}</span>`}
+      const nv=(k,way)=>k?`<a class="nv" href="#calendar-${k}" aria-label="${mname(k)}">${way}</a>`:'<span class="nv"></span>';
+      return `<section class="grp"><a class="lk bk" href="#calendar">${BACK}All months</a><div class="mt">${nv(ms[i-1],BACK)}<h2>${mname(cur)}<span>${gs.length?gs.length+' booked':'Nothing booked'}</span></h2>${nv(ms[i+1],CHEV)}</div>
+<div class="cal"><div class="wk" aria-hidden="true">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>`<span>${d}</span>`).join('')}</div><div class="days">${cells}</div></div></section>`+
+        (gs.length?`<section class="grp"><h2>Booked in ${LMON[m]}<span>${gs.length} booked</span></h2><div class="passes">${gs.map(g=>pass(g,M.up.indexOf(g))).join('')}</div></section>`:'');
+    }
+    const later=M.up.filter(g=>g.date.slice(0,7)>ms[11]).length;
+    return `<section class="grp"><h2>Next 12 months<span>${M.up.length-later} booked</span></h2><div class="months">${ms.map(k=>{const gs=by[k]||[];
+      return `<a class="mo${gs.length?' on':''}" href="#calendar-${k}" aria-label="${mname(k)}, ${gs.length?gs.length+' booked':'nothing booked'}"><span class="mn">${MON[+k.slice(5)-1]}<small>${k.slice(0,4)}</small></span>${gs.length?`<b>${gs.length}</b><span class="mb">booked</span><span class="mw">${esc([...new Set(gs.map(g=>g.artist))].join(', '))}</span>`:''}</a>`}).join('')}</div>${later?`<p class="load">${plural(later,'more gig')} booked after ${mname(ms[11])}. ${later===1?'It is':'They are'} on the Gigs tab.</p>`:''}</section>`;
+  },
   artists(){
     const as=[...M.A.values()].sort((a,b)=>b.seen-a.seen||a.name.localeCompare(b.name));
     if(!as.length)return empty('No artists yet','Every artist you add shows up here with how many times you have seen them.','Add a gig');
-    const max=Math.max(1,...as.map(a=>a.seen));
-    return `<section class="grp"><h2>Times seen<span>${plural(as.length,'artist')}</span></h2><div class="grid">${as.map(a=>{
-      const l=a.last,sub=[a.seen?(a.sup?(a.head?a.head+' headlining, ':'')+a.sup+' as support':'Headlining'+(a.seen>1?' every time':'')):'',
-        l?'Last seen '+when(l.g)+(l.g.venue?' at '+l.g.venue:'')+(l.role==='sup'?', supporting '+l.g.artist:''):'',a.next?'Booked for '+when(a.next):'',a.wish?'On the bucket list':''].filter(Boolean).join('. ');
-      return `<div class="ar"><strong>${esc(a.name)}</strong><b>${a.seen}<small>${a.seen===1?'time':'times'}</small></b><span class="track"><i style="width:${Math.round(a.seen/max*100)}%"></i></span><span class="sub">${esc(sub)}</span></div>`}).join('')}</div></section>`;
+    return `<section class="grp"><h2>Times seen<span>${plural(as.length,'artist')}</span></h2><div class="boxes">${as.map(a=>{
+      const l=a.last,n=a.all.length,open=n&&aopen===a.k,tag=n?'button':'div',how=a.seen?(a.sup?(a.head?a.head+' headlining, ':'')+a.sup+' as support':'Headlining'+(a.seen>1?' every time':'')):'';
+      return `<div class="bw${open?' open':''}"><${tag} class="bx ab"${n?` type="button" data-artist="${esc(a.k)}" aria-expanded="${!!open}"`:''}><span class="art k${a.c}" data-art="${esc(a.k)}"><i>${esc(ini(a.name))}</i>${art(a.name)}</span><span class="ai"><strong>${esc(a.name)}</strong><span class="ac">${a.seen?'Seen '+times(a.seen):'Not seen yet'}</span>${how?`<span>${how}</span>`:''}${l?`<span>Last seen ${esc(when(l.g))}${l.role==='sup'?', supporting '+esc(l.g.artist):''}</span>`:''}${a.next?`<span class="hl">Booked for ${esc(when(a.next))}</span>`:''}${a.wish?'<span class="hl">On the bucket list</span>':''}${n?`<span class="bm">${open?'Hide the gigs':'Show the '+plural(n,'gig')}</span>`:''}</span></${tag}>${open?`<div class="grid">${[...a.all].reverse().map(x=>ticket(x.g)).join('')}</div>`:''}</div>`}).join('')}</div></section>`;
   },
   venues(){
-    const all=[...M.V.values()].filter(v=>v.seen),q=key(vq);
-    if(!all.length)return empty('No stadiums yet','Every venue from a gig you have been to shows up here, ranked by how many times you have been.','Add a gig');
-    const rows=all.filter(v=>!q||v.k.includes(q)||key(v.city).includes(q)).sort((a,b)=>(vdesc?b.seen-a.seen:a.seen-b.seen)||a.name.localeCompare(b.name)),max=Math.max(...all.map(v=>v.seen));
-    if(!rows.length)return `<p class="load">No stadium matches “${esc(vq.trim())}”.</p>`;
-    return `<section class="grp"><h2>Stadiums<span>${rows.length===all.length?plural(all.length,'place'):rows.length+' of '+all.length}</span></h2><div class="vlist">${rows.map(v=>{const open=vopen===v.k;
-      return `<div class="vr"><button type="button" class="vh" data-venue="${esc(v.k)}" aria-expanded="${open}"><span class="vn"><strong>${esc(v.name)}</strong>${v.city&&!v.k.includes(key(v.city))?`<span>${esc(v.city)}</span>`:''}</span><b>${v.seen}<small>${v.seen===1?'visit':'visits'}</small></b><span class="track"><i style="width:${Math.round(v.seen/max*100)}%"></i></span><span class="vm">${open?'Hide the gigs':'Show the '+plural(v.gigs.length,'gig')+' here'}</span></button>${open?`<div class="grid">${[...v.gigs].reverse().map(g=>ticket(g,'',true)).join('')}</div>`:''}</div>`}).join('')}</div></section>`;
+    const all=[...M.V.values()],been=all.filter(v=>v.seen),q=key(vq),hit=v=>!q||v.k.includes(q)||key(v.city).includes(q);
+    if(!all.length)return empty('No stadiums yet','Every venue from a gig you have been to or booked shows up here, with how many times you have been.','Add a gig');
+    const rows=been.filter(hit).sort((a,b)=>(vdesc?b.seen-a.seen:a.seen-b.seen)||a.name.localeCompare(b.name)),todo=all.filter(v=>!v.seen&&hit(v)).sort((a,b)=>a.name.localeCompare(b.name));
+    if(!rows.length&&!todo.length)return `<p class="load">No stadium matches “${esc(vq.trim())}”.</p>`;
+    const box=v=>{const open=vopen===v.k,past=v.gigs.filter(g=>at(g)<=M.n),last=past[past.length-1],nx=v.gigs.find(g=>at(g)>M.n);
+      return `<div class="bw${open?' open':''}"><button type="button" class="bx ${v.seen?'k'+v.c:'todo'}" data-venue="${esc(v.k)}" aria-expanded="${open}"><strong>${esc(v.name)}</strong>${v.city&&!v.k.includes(key(v.city))?`<span class="bt">${esc(v.city)}</span>`:''}<span class="bb">${v.seen?`<b>${v.seen}<small>${v.seen===1?'visit':'visits'}</small></b>`:''}${last?`<span>Last there ${esc(when(last))}</span>`:''}${nx?`<span>${v.seen?'Back there':'Booked for'} ${esc(when(nx))}</span>`:''}<span class="bm">${open?'Hide the gigs':'Show the '+plural(v.gigs.length,'gig')}</span></span></button>${open?`<div class="grid">${[...v.gigs].reverse().map(g=>ticket(g,'',true)).join('')}</div>`:''}</div>`};
+    return (rows.length?`<section class="grp"><h2>Stadiums<span>${rows.length===been.length?plural(been.length,'place'):rows.length+' of '+been.length}</span></h2><div class="boxes">${rows.map(box).join('')}</div></section>`:'')+
+      (todo.length?`<section class="grp"><h2>Booked, not been yet<span>${plural(todo.length,'place')}</span></h2><div class="boxes">${todo.map(box).join('')}</div></section>`:'');
   }
 };
 
 function render(){
-  const v=view(),href={gigs:'#gigs',bucket:'#bucket-list',artists:'#artists',venues:'#stadiums'}[v],on=!!token;
+  const v=view(),href={gigs:'#gigs',cal:'#calendar',bucket:'#bucket-list',artists:'#artists',venues:'#stadiums'}[v],on=!!token;
   $('setup').hidden=on&&!askKey;$('app').hidden=!on;
   document.querySelectorAll('.tabs a').forEach(a=>a.getAttribute('href')===href?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   $('nSeen').textContent=M.seen.length;$('nArt').textContent=[...M.A.values()].filter(a=>a.seen).length;$('nWish').textContent=M.wishes.length;
   $('addBtn').textContent=v==='bucket'?'Add to the bucket list':'Add a gig';
-  $('vbar').hidden=v!=='venues'||first||![...M.V.values()].some(x=>x.seen);list.classList.toggle('anim',v!==lastView);lastView=v;
+  $('vbar').hidden=v!=='venues'||first||!M.V.size;list.classList.toggle('anim',v!==lastView);lastView=v;
   const nx=first?null:M.up[0],nb=$('next');
   if(nx){
-    const d=Math.round((Date.parse(nx.date)-Date.parse(M.t))/864e5),p=place(nx),day=nx.approx?'':new Date(+nx.date.slice(0,4),+nx.date.slice(5,7)-1,+nx.date.slice(8)).toLocaleDateString('en-GB',{weekday:'long'})+' ';
-    /* the countdown: a big number of days, or the same words as before when it is not a whole number of days */
-    const cd=nx.approx?['','Date is a guess']:d<1?[left(nx),'to go']:d===1?['Tomorrow','']:[d,'days to go'];
-    nb.innerHTML=`<span class="nl">Next concert</span><span class="nc${d>1&&!nx.approx?' big':''}">${cd[0]?`<b>${cd[0]}</b>`:''}${cd[1]}</span><strong>${esc(nx.artist)}</strong><span class="nw">${esc(day+cap(when(nx)))}${nx.approx?'':', '+tm(nx)}</span>${p?`<span class="np">${esc(p)}</span>`:''}<span class="ns">${nx.support.length?'With '+esc(nx.support.join(', ')):'No support acts added yet'}</span>`;
+    nb.innerHTML=pass(nx,0,true);
   }
-  nb.hidden=!nx;
+  nb.hidden=!nx||v==='gigs'||!!calOpen();
   list.innerHTML=first?'<p class="load">Loading your gigs</p>':views[v]();
+  fillArt();
 }
 function note(s){$('note').textContent=s;$('note').hidden=!s}
 function toast(s,ms){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},ms||3800)}
@@ -475,6 +570,17 @@ function fillPics(ul){
     tried.add(k);
     deezer(k).then(()=>{if(imgs[k])for(const li of ul.querySelectorAll('li.pic'))if(key(li.dataset.v)===k)li.querySelector('.av').innerHTML=pic(li.dataset.v)});
   });
+}
+/* the pictures in the artist boxes and on the next concert. The larger size is asked for first, and the small one that was saved is the fallback */
+const art=n=>{const u=imgs[key(n)];if(!u)return '';const b=u.replace('/250x250-','/500x500-');return `<img src="${esc(b)}"${b!==u?` data-s="${esc(u)}"`:''} alt="" loading="lazy" onerror="if(this.dataset.s){this.src=this.dataset.s;delete this.dataset.s}else this.remove()">`};
+/* any artist on screen with no picture yet on this device is looked up once, four at a time, and the picture is dropped into place when it arrives */
+let artBusy=false;
+function fillArt(){
+  if(artBusy||navigator.onLine===false)return;
+  const spots=()=>[...document.querySelectorAll('[data-art]')],ks=[...new Set(spots().map(e=>e.dataset.art))].filter(k=>M.A.has(k)&&!imgs[k]&&!tried.has(k)).slice(0,4);
+  if(!ks.length)return;
+  artBusy=true;
+  Promise.all(ks.map(k=>{tried.add(k);return deezer(k).then(()=>{if(imgs[k])for(const e of spots())if(e.dataset.art===k&&!e.querySelector('img'))e.insertAdjacentHTML('beforeend',art(k))})})).then(()=>{artBusy=false;fillArt()});
 }
 const pic=n=>{const u=imgs[key(n)];return u?`<img src="${esc(u)}" alt="" loading="lazy" onerror="this.remove()">`:esc(String(n).trim().charAt(0).toUpperCase())};
 
@@ -630,6 +736,7 @@ list.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.add)return openForm(b.dataset.add);
   if(b.dataset.venue!==undefined){vopen=vopen===b.dataset.venue?null:b.dataset.venue;return render()}
+  if(b.dataset.artist!==undefined){aopen=aopen===b.dataset.artist?null:b.dataset.artist;return render()}
   const g=gigs.find(x=>x.id===(b.dataset.book||b.dataset.id));
   if(g)openForm(b.dataset.book?'book':'edit',g);
 });
@@ -736,6 +843,19 @@ $('signout').addEventListener('click',e=>{
   b.dataset.sure='';b.textContent='Disconnect this device';if(canPush){const tk=token;curSub().then(s=>s&&savePush(null,s.endpoint,tk).catch(()=>{}).then(()=>s.unsubscribe())).catch(()=>{})}ls.del('cl.push');pb.hidden=true;ls.del('cl.key');ls.del('cl.data');ls.del('cl.img');imgs={};token='';recs=[];sha=null;askKey=false;closeForm();build();render();
 });
 
+/* ---------- appearance: dark unless this device has chosen light. The choice is kept on this device ---------- */
+function look(t,keep){
+  t=t==='light'?'light':'dark';
+  if(t==='light')document.documentElement.dataset.theme='light';else delete document.documentElement.dataset.theme;
+  document.querySelector('meta[name=theme-color]').content=t==='light'?'#F6F6F4':'#111113';
+  document.querySelector('meta[name=color-scheme]').content=t;
+  document.querySelectorAll('[name=theme]').forEach(r=>{r.checked=r.value===t});
+  if(keep)ls.set('cl.theme',t);
+}
+look(ls.get('cl.theme'));
+document.querySelectorAll('[name=theme]').forEach(r=>r.addEventListener('change',()=>look(r.value,true)));
+
+if(calMonth())history.replaceState(null,'',location.pathname+location.search+'#calendar');
 window.addEventListener('hashchange',render);
 window.addEventListener('online',sync);
 const tick=()=>{if(stamp()!==M.n&&(today()!==M.t||M.up.some(g=>g.date===M.t&&!g.approx))){build();render()}};
