@@ -690,7 +690,7 @@ function upsert(id,d){
   if(i>=0)recs[i]=r;else recs.push(r);
 }
 function remove(id){const i=recs.findIndex(r=>r.id===id);if(i>=0)recs[i]={id,deleted:true,updated:now()}}
-function commit(){recs.sort((x,y)=>x.id<y.id?-1:1);ls.set('cl.data',JSON.stringify(recs));build();render();saveImgs();sync()}
+function commit(){recs.sort((x,y)=>x.id<y.id?-1:1);ls.set('cl.data',JSON.stringify(recs));build();render();saveImgs();sync();artLater()}
 
 /* ---------- derived view of the data ---------- */
 let editId=null,fMode='new',toastT=0,askKey=false,sups=[],vq='',vdesc=true,vopen=null,aopen=null,lastView=null,back='#gigs',pic0=null,picN=0,picFor=null,sty=null,homeEdit=false;
@@ -1614,14 +1614,6 @@ async function setHome(q){
   homeEdit=false;upsert('settings',{home:{name:[at.name,at.area].filter(Boolean).join(', '),lat:at.lat,lon:at.lon}});commit();toast('Home set to '+at.name);
   await warmGeo();if(view()==='recap'&&!sty)playYear(recapYear(),'far');
 }
-/* fans for the acts you have seen that have none saved yet, looked up once, four at a time */
-const fanTried=new Set();let fanBusy=false;
-function warmFans(){
-  if(fanBusy||navigator.onLine===false)return;
-  const ks=[...M.A.values()].filter(a=>a.seen&&!PIN.has(a.k)&&!(a.k in fans)&&!fanTried.has(a.k)).map(a=>a.k).slice(0,4);
-  if(!ks.length)return;fanBusy=true;const had=Object.keys(fans).length;
-  Promise.all(ks.map(k=>{fanTried.add(k);return deezer(k).catch(()=>{})})).then(()=>{fanBusy=false;if(Object.keys(fans).length!==had)dataIn();warmFans()});
-}
 
 /* ---------- the recap slideshow. Which slides a year gets depends on what happened in it: a slide only appears when it has something true to say ---------- */
 const face=a=>`<span class="art k${a.c}" data-art="${esc(a.k)}"><i>${esc(ini(a.name))}</i>${art(a.name)}</span>`;
@@ -1897,7 +1889,7 @@ function render(){
   fillArt();
   /* opening a year plays its slideshow. Leaving the recap, by the back button say, closes it */
   if(sty&&(v!=='recap'||sty.y!==recapYear()))storyClose();
-  if(!first){warmFans();warmGeo();warmPics();pullRadar();pullSets();pullTaste();saveTaste()}
+  if(!first){pullArtists();warmGeo();warmPics();pullRadar();pullSets();pullTaste();saveTaste()}
   if(v==='gig'&&!first){fillMedia();if(document.querySelector('[data-madd],[data-mopen]'))gLoad().catch(()=>{})}
   if(!first)setTimeout(mAsk,600);
   if(v==='recap'&&!first){if(entered)playYear(recapYear());else if(sty){storyRefresh();if(!pic0||pic0.y!==sty.y)makePic(sty.y,true)}}
@@ -1907,63 +1899,58 @@ function toast(s,ms){const t=$('toast');t.textContent=s;t.hidden=false;clearTime
 function needKey(){askKey=true;render()}
 
 /* ---------- artist search: Deezer's public search, loaded as a script because it does not allow a plain request from a page ---------- */
-let imgs={},dzN=0;const dzCache=new Map();
+let imgs={};const spPics={},spCache=new Map();
 /* pictures checked by hand, for acts the search gets wrong: another act with the same name, or one with no photo of its own, where a record sleeve stands in. An empty entry means no picture, so the initials show */
 const DZ='https://cdn-images.dzcdn.net/images/',BLANK='d41d8cd98f00b204e9800998ecf8427e';
 const PIN=new Map([['cruz','cover/961e90c90d9247296e575ce004355db1'],['cruz beckham & the breakers','artist/45b519eb098c4374ae3cbaf2d033d39e'],['overgrown','cover/91246c2cd62d8ad953e3f25c520cc61f'],['light house',''],['stepout','']]);
-const img=k=>PIN.has(k)?(PIN.get(k)?DZ+PIN.get(k)+'/250x250-000000-80-0-0.jpg':''):imgs[k];
+const img=k=>PIN.has(k)?(PIN.get(k)?DZ+PIN.get(k)+'/250x250-000000-80-0-0.jpg':''):imgs[k]||spPics[k];
 try{imgs=JSON.parse(ls.get('cl.img')||'{}')||{}}catch(e){imgs={}}
 /* how many fans each act has on Deezer, kept for the recap's biggest act */
 let fans={};try{fans=JSON.parse(ls.get('cl.fans')||'{}')||{}}catch(e){fans={}}
-const saveImgs=()=>{ls.set('cl.img',JSON.stringify(Object.fromEntries(Object.entries(imgs).filter(([k])=>M.A.has(k)))));ls.set('cl.fans',JSON.stringify(Object.fromEntries(Object.entries(fans).filter(([k])=>M.A.has(k)))))};
-function deezer(q){
-  if(dzCache.has(q))return Promise.resolve(dzCache.get(q));
-  return new Promise(res=>{
-    const cb='clDz'+(++dzN),sc=document.createElement('script');
-    const done=v=>{clearTimeout(t);sc.remove();window[cb]=()=>{delete window[cb]};if(v){dzCache.set(q,v);saveImgs()}res(v||[])};
-    const t=setTimeout(()=>done(null),6000);
-    window[cb]=d=>{
-      if(!Array.isArray(d&&d.data))return done(null);
-      /* of several acts with the same name the one with the most fans wins, and Deezer's blank placeholder does not count as a picture */
-      const won=new Map(),most=new Map(),out=[];
-      for(const a of d.data){
-        const name=String(a&&a.name||'').trim().replace(/\s+/g,' '),k=key(name),u=String(a&&a.picture_medium||''),n=+(a&&a.nb_fan)||0;
-        if(!name)continue;out.push({name});
-        if(/^https:\/\/[^"'\s<>]+$/.test(u)&&!u.includes('/artist//')&&!u.includes(BLANK)&&!(won.get(k)>n)){won.set(k,n);imgs[k]=u}
-        if(!(most.get(k)>n))most.set(k,n);
-      }
-      /* "Somebody & The Band" with no page of its own takes Somebody's picture */
-      for(const [k,n] of most)if(M.A.has(k))fans[k]=n;
-      const qk=key(q),lead=[...won.keys()].find(k=>qk.startsWith(k+' & ')||qk.startsWith(k+' and '));
-      if(lead&&!won.has(qk))imgs[qk]=imgs[lead];
-      done(out);
-    };
-    sc.onerror=()=>done(null);
-    sc.src='https://api.deezer.com/search/artist?limit=6&output=jsonp&callback='+cb+'&q='+encodeURIComponent(q);
-    document.head.append(sc);
-  });
+const saveImgs=()=>{for(const k in spPics)if(M.A.has(k)&&!imgs[k])imgs[k]=spPics[k];ls.set('cl.img',JSON.stringify(Object.fromEntries(Object.entries(imgs).filter(([k])=>M.A.has(k)))));ls.set('cl.fans',JSON.stringify(Object.fromEntries(Object.entries(fans).filter(([k])=>M.A.has(k)))))};
+/* Pictures and fan counts come from artists.json, which a job in the data repo fills from Deezer soon after a gig is
+   saved and once a day. The app used to ask Deezer itself, which meant loading Deezer's code into the app. */
+const ARTISTS='https://api.github.com/repos/'+CFG.owner+'/'+CFG.repo+'/contents/artists.json';
+let artAt=0,artSoon=0;
+async function pullArtists(){
+  if(!token||navigator.onLine===false||Date.now()-artAt<36e5)return;artAt=Date.now();
+  try{
+    const r=await fetch(ARTISTS,{cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
+    if(r.status===404)return;if(!r.ok)throw fail(r.status);
+    const d=JSON.parse(dec((await r.json()).content||''));if(!d||!d.acts||typeof d.acts!=='object')return;
+    let pics=false,more=false;
+    for(const [k,v] of Object.entries(d.acts)){
+      if(!v||typeof v!=='object')continue;const u=okUrl(v.img);
+      if(u&&imgs[k]!==u){imgs[k]=u;pics=true}
+      if(Number.isFinite(v.fans)&&fans[k]!==v.fans){fans[k]=v.fans;more=true}
+    }
+    if(!pics&&!more)return;saveImgs();
+    if(pics)for(const e of document.querySelectorAll('[data-art]'))if(!e.querySelector('img'))e.insertAdjacentHTML('beforeend',art(e.dataset.art));
+    dataIn();
+  }catch(e){artAt=0}
 }
-/* saved artists with no photo yet on this device: look each one up once, a few at a time */
-const tried=new Set();
-function fillPics(ul){
-  if(navigator.onLine===false)return;
-  [...ul.querySelectorAll('li.pic')].map(li=>key(li.dataset.v)).filter(k=>M.A.has(k)&&!PIN.has(k)&&!imgs[k]&&!tried.has(k)).slice(0,4).forEach(k=>{
-    tried.add(k);
-    deezer(k).then(()=>{if(imgs[k])for(const li of ul.querySelectorAll('li.pic'))if(key(li.dataset.v)===k)li.querySelector('.av').innerHTML=pic(li.dataset.v)});
-  });
+/* after a gig with an act that has no picture is saved, look again once the job has had time to run */
+function artLater(){
+  if(artSoon||![...M.A.keys()].some(k=>!PIN.has(k)&&!img(k)))return;
+  artSoon=setTimeout(()=>{artSoon=0;artAt=0;pullArtists()},150000);
+}
+/* the names offered while typing an artist come from Spotify search, when Spotify is connected, with their pictures.
+   Without it only the artists already in the log are offered, and any name can still be typed */
+async function spArtists(q){
+  if(spCache.has(q))return spCache.get(q);
+  try{
+    const j=await sp('/search?type=artist&limit=10&q='+encodeURIComponent(q)),out=[];
+    for(const a of j&&j.artists&&Array.isArray(j.artists.items)?j.artists.items:[]){
+      const name=String(a&&a.name||'').trim().replace(/\s+/g,' ');if(!name)continue;
+      const im=Array.isArray(a.images)?a.images:[],pc=im.find(i=>i&&+i.width<=360)||im[im.length-1],u=okUrl(pc&&pc.url),k=key(name);
+      if(u&&!spPics[k])spPics[k]=u;out.push({name});
+    }
+    spCache.set(q,out);return out;
+  }catch(e){return []}
 }
 /* the pictures in the artist boxes and on the next concert. The larger size is asked for first, and the small one that was saved is the fallback */
 const art=n=>{const u=img(key(n));if(!u)return '';const b=u.replace('/250x250-','/500x500-');return `<img src="${esc(b)}"${b!==u?` data-s="${esc(u)}"`:''} alt="" loading="lazy" onerror="if(this.dataset.s){this.src=this.dataset.s;delete this.dataset.s}else this.remove()">`};
-/* any artist on screen with no picture yet on this device is looked up once, four at a time. One search often brings back pictures for other acts too, so every empty spot on screen is filled each time an answer arrives */
-let artBusy=false;
-function fillArt(){
-  if(artBusy||navigator.onLine===false)return;
-  const spots=()=>[...document.querySelectorAll('[data-art]')],ks=[...new Set(spots().map(e=>e.dataset.art))].filter(k=>M.A.has(k)&&!PIN.has(k)&&!imgs[k]&&!tried.has(k)).slice(0,4);
-  if(!ks.length)return;
-  artBusy=true;
-  const drop=()=>{for(const e of spots())if(!e.querySelector('img'))e.insertAdjacentHTML('beforeend',art(e.dataset.art))};
-  Promise.all(ks.map(k=>{tried.add(k);return deezer(k).then(drop).catch(()=>{})})).then(()=>{artBusy=false;fillArt()});
-}
+function fillArt(){pullArtists()}
 /*<vl>*/
 const vpic=n=>{const u=vsrc(key(n),120);return (u?`<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:'')+VDRAW};
 /* the stadiums in the search list that have not been looked up yet are all asked about in one go. Only the exact page is taken here: the fuller search is kept for stadiums that end up in the log */
@@ -2054,7 +2041,7 @@ const artistList=(q,skip)=>({exact:M.A.has(q),skip,list:[...M.A.values()].filter
   .sort((a,b)=>(b.k.startsWith(q)-a.k.startsWith(q))||b.seen-a.seen||a.name.localeCompare(b.name))
   .map(a=>({v:a.name,sub:a.seen?'Seen: '+plural(a.seen,'time'):''}))});
 let cityAuto='';const unfill=()=>{if(cityAuto&&city.value===cityAuto)city.value='';cityAuto=''};
-const dz={find:deezer,cache:dzCache,pic,fill:fillPics,min:2,delay:250},ph={find:photon,cache:phCache,pic:vpic,fill:fillVpics,sq:true,min:3,delay:400,ok:()=>Date.now()>phRest,prep:venueFound};
+const dz={find:spArtists,cache:spCache,pic,min:2,delay:250,ok:()=>!!spGet()},ph={find:photon,cache:phCache,pic:vpic,fill:fillVpics,sq:true,min:3,delay:400,ok:()=>Date.now()>phRest,prep:venueFound};
 const hideA=combo(artist,$('opts'),'artist',q=>artistList(q),v=>{artist.value=v;hint();(f.kind.value==='wish'?notes:unsure.checked?ayear:date).focus()},false,dz);
 const hideS=combo(sup,$('supOpts'),'artist',q=>artistList(q,new Set([key(artist.value),...sups.map(key)])),v=>{addSup(v);sup.value='';sup.focus()},true,dz);
 const hideV=combo(venue,$('venOpts'),'venue',q=>({exact:M.V.has(q),list:[...M.V.values()].filter(v=>!q||v.k.includes(q)||key(v.city).includes(q)).sort((a,b)=>(b.k.startsWith(q)-a.k.startsWith(q))||b.n-a.n||a.name.localeCompare(b.name))
