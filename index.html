@@ -231,6 +231,14 @@ h2{font-size:17px;line-height:1.3;font-weight:600;margin:0}
 .rclip h3{margin:0;font:800 18px/24px var(--head)}
 .rclip>p{margin:3px 0 8px;font-size:13.5px;line-height:20px;color:var(--mute)}
 .rcl{display:grid}
+.rli{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 0;border-top:1px solid var(--line)}
+.rli:first-child{border-top:0}
+.rli .art{flex:none;width:40px;height:40px;border-radius:50%;font-size:14px}
+.rlr{flex:none;display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12.5px}
+.rlr small{font-size:12.5px;max-width:84px;text-align:right;line-height:15px}
+.rlr svg{color:#1ED760}
+.rlr b{font:800 18px/22px var(--head);color:var(--ink)}
+.rnote{margin:4px 0 6px;font-size:12px;line-height:17px;color:var(--mute)}
 .rcl button{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 0;border:0;border-top:1px solid var(--line);border-radius:0;text-align:left;font-weight:400}
 .rcl button:first-child{border-top:0}
 .rcl button:hover{background:none}
@@ -309,6 +317,8 @@ h2{font-size:17px;line-height:1.3;font-weight:600;margin:0}
 @media (max-width:520px){.spn{grid-template-columns:1fr}.spn .spg{justify-self:start}}
 .spl{display:flex;align-items:center;gap:6px;margin:-4px 4px 12px}
 .spl .spi,.rfav .spi{flex:none;width:14px;height:14px;color:#1ED760}
+.rbk{display:flex;font-size:12px;line-height:16px;font-weight:600;color:var(--soft)}
+.rbk::before{content:"\2605";margin-right:5px}
 .rfav{display:flex;align-items:center;gap:5px;font-size:12px;line-height:16px;font-weight:600;color:var(--soft)}
 .sl .spb .spg{border:0;background:#1ED760;color:#000;font-weight:700}
 .sl .spb .spg:hover{background:#3BE477}
@@ -1012,12 +1022,14 @@ function picks(){
   if(!radar||!Array.isArray(radar.acts))return [];
   const home=homeRec(),out=[];
   radar.acts.forEach((a,i)=>{
-    if(!a||typeof a.name!=='string'||!a.name.trim()||M.A.has(key(a.name)))return;
+    /* acts already in the log are left out, except ones only on the bucket list: added from here, they stay with a mark */
+    const la=a&&typeof a.name==='string'?M.A.get(key(a.name)):null;
+    if(!a||typeof a.name!=='string'||!a.name.trim()||(la&&la.all.length))return;
     const ds=(Array.isArray(a.dates)?a.dates:[]).filter(d=>d&&okDay(d.d)&&d.d>=M.t).sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
     if(!ds.length)return;
     const far=d=>home&&isFinite(d.lat)&&isFinite(d.lon)&&d.lat!==null?milesBetween(home,{lat:+d.lat,lon:+d.lon}):null;
     const near=ds.map(d=>({d,mi:far(d)})).filter(x=>x.mi!==null).sort((x,y)=>x.mi-y.mi)[0];
-    out.push({a,k:key(a.name),i,ds,far,lead:near?near.d:ds[0],mi:near?near.mi:null});
+    out.push({a,k:key(a.name),i,ds,far,lead:near?near.d:ds[0],mi:near?near.mi:null,wish:la&&la.wish||null});
   });
   return out;
 }
@@ -1293,6 +1305,33 @@ function clips(y){
   return `<section class="rclip"><h3>A random clip from each gig</h3><p>Tap a gig and one of your videos from it is picked at random.</p><div class="rcl">${gs.map(g=>{const n=longClips(g).length;
     return `<button type="button" data-clip="${esc(g.id)}"><span class="rci"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg></span><span class="rct"><b>${esc(g.artist)}</b><span>${esc(cap(when(g)))}${place(g)?' · '+esc(place(g)):''}</span></span><small>${plural(n,'clip')}</small></button>`}).join('')}</div></section>`;
 }
+/* The gig effect: where each act was in your Spotify top artists before you saw them, and the best place they reached
+   in the eight weeks after. Before is the last weekly snapshot up to the gig; for a gig just before the snapshots began,
+   it is your year-long top 50 from the first one. Only acts that climbed three places or more, or came into the top 50, highest first */
+function lift(y){
+  const W=(listens&&Array.isArray(listens.weeks)?listens.weeks:[]).filter(w=>w&&okDay(w.d)&&Array.isArray(w.s)).sort((a,b)=>a.d<b.d?-1:1);
+  if(!W.length)return [];
+  const rk=(l,n)=>{const i=(Array.isArray(l)?l:[]).findIndex(x=>key(x)===key(n));return i<0?0:i+1};
+  const out=[],done=new Set();
+  for(const g of M.seen){
+    if(!inY(g,y)||g.approx||!okDay(g.date))continue;
+    const days=d=>Math.round((Date.parse(d)-Date.parse(g.date))/864e5);
+    const pre=W.filter(w=>days(w.d)<=0&&days(w.d)>=-70).pop(),post=W.filter(w=>days(w.d)>=1&&days(w.d)<=56);
+    if(!post.length||(!pre&&days(W[0].d)>42))continue;
+    for(const n of [g.artist,...g.support]){
+      const a=M.A.get(key(n));if(!a||done.has(a.k))continue;
+      const to=Math.min(...post.map(w=>rk(w.s,n)||99)),from=pre?rk(pre.s,n):rk(W[0].l,n);
+      if(to===99||(from&&from-to<3))continue;
+      done.add(a.k);out.push({a,g,from,to,year:!pre,sup:n!==g.artist});
+    }
+  }
+  return out.sort((x,y)=>x.to-y.to||(y.from||60)-(x.from||60));
+}
+const liftFrom=o=>o.from?'#'+o.from:'Not in your top 50';
+function lifts(y){
+  const l=lift(y);if(!l.length)return '';
+  return `<section class="rclip rlift"><h3>The gig effect</h3><p>Where each act was in your Spotify top artists before you saw them, and how high they went in the weeks after.</p><div class="rcl">${l.map(o=>`<div class="rli">${face(o.a)}<span class="rct"><b>${esc(o.a.name)}</b><span>${esc(cap(when(o.g)))}${o.sup?', supporting '+esc(o.g.artist):''}</span></span><span class="rlr"><small>${esc(liftFrom(o))}</small><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg><b>#${o.to}</b></span></div>`).join('')}</div>${l.some(o=>o.year)?'<p class="rnote">For gigs just before the app started keeping track, before is your top 50 for the whole year.</p>':''}</section>`;
+}
 function playClip(gid){
   const g=gigs.find(x=>x.id===gid),l=longClips(g);if(!l.length)return;
   mOpen(gid,l[Math.floor(Math.random()*l.length)].i);
@@ -1454,13 +1493,36 @@ async function spExport(gid){
 /* Your Spotify listening, for For you. Once a day, on a device signed in to Spotify with permission to see it, the app reads
    your top 50 artists over about the last 4 weeks, 6 months and year, and your last 50 plays, and saves each artist's place
    in them to taste.json beside the gigs. The weekly job uses it: the artists you play most that are on tour go first on
-   For you, and acts like them are found. Only names, places and pictures are saved, not what you played when. */
+   For you, and acts like them are found. Only names, places and pictures are saved, not what you played when.
+   Once a week the top artists are also added to listens.json, so the recap can show how seeing an act moved them up. */
 const TASTE='https://api.github.com/repos/'+CFG.owner+'/'+CFG.repo+'/contents/taste.json',SP_DAYS=180;
-let taste=null,tasteAt=0,tasteTry=0,tasteBusy=false;
+let taste=null,tasteAt=0,tasteTry=0,tasteBusy=false,listens=null;
+const LISTENS=TASTE.replace('taste.json','listens.json');
+try{listens=JSON.parse(ls.get('cl.listens')||'null')}catch(e){listens=null}
+async function pullListens(){
+  try{
+    const r=await fetch(LISTENS,{cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
+    if(!r.ok)return;const d=JSON.parse(dec((await r.json()).content||''));if(!d||!Array.isArray(d.weeks))return;
+    const txt=JSON.stringify(d);if(txt===JSON.stringify(listens))return;
+    listens=d;ls.set('cl.listens',txt);if(view()==='recap')render();
+  }catch(e){}
+}
+/* one snapshot a week: the top 50 of the last four weeks, and of the last year */
+async function saveWeek(by,h){
+  const g=await fetch(LISTENS,{cache:'no-store',headers:h});if(!g.ok&&g.status!==404)return;
+  let cur={version:1,weeks:[]},sha;
+  if(g.ok){const j=await g.json();sha=j.sha;try{const d=JSON.parse(dec(j.content||''));if(d&&Array.isArray(d.weeks))cur=d}catch(e){}}
+  listens=cur;ls.set('cl.listens',JSON.stringify(cur));
+  const last=cur.weeks[cur.weeks.length-1];if(last&&okDay(last.d)&&Date.parse(today())-Date.parse(last.d)<7*864e5)return;
+  const top=f=>[...by.values()].filter(a=>a[f]).sort((x,y)=>x[f]-y[f]).map(a=>a.n);
+  const next={...cur,version:1,weeks:[...cur.weeks,{d:today(),s:top('s'),l:top('l')}]};
+  const r=await fetch(LISTENS,{method:'PUT',headers:h,body:JSON.stringify({message:'Weekly listening',content:enc(JSON.stringify(next)+'\n'),sha})});
+  if(r.ok){listens=next;ls.set('cl.listens',JSON.stringify(next))}
+}
 try{taste=JSON.parse(ls.get('cl.taste')||'null')}catch(e){taste=null}
 const spListen=()=>{const t=spGet();return !!(t&&/user-top-read/.test(t.sc||'')&&/user-read-recently-played/.test(t.sc||''))};
 async function pullTaste(){
-  if(!token||Date.now()-tasteAt<36e5)return;tasteAt=Date.now();
+  if(!token||Date.now()-tasteAt<36e5)return;tasteAt=Date.now();pullListens();
   try{
     const r=await fetch(TASTE,{cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
     if(r.status===404)return;if(!r.ok)throw fail(r.status);
@@ -1489,6 +1551,7 @@ async function saveTaste(force){
     const r=await fetch(TASTE,{method:'PUT',headers:h,body:JSON.stringify({message:'Update taste',content:enc(JSON.stringify(d,null,1)+'\n'),sha})});
     if(!r.ok)throw fail(r.status);
     taste=d;ls.set('cl.taste',JSON.stringify(d));if(view()==='foryou')render();
+    try{await saveWeek(by,h)}catch(e){}
   }catch(e){if(view()==='foryou')render()}
   finally{tasteBusy=false}
 }
@@ -1647,6 +1710,10 @@ function slides(y){
   const wait=exact.map(g=>({g,d:Math.round((dateOf(g)-new Date(g.added))/864e5)})).filter(x=>x.d>=21).sort((a,b)=>b.d-a.d)[0],wa=wait&&M.A.get(key(wait.g.artist));
   if(wa&&n>1)add('The long wait',`You waited <b>${wait.d} days</b> for ${esc(wa.name)}`,hero(wa),'From the day you added it to the night itself');
 
+  /* the gig effect: the act that climbed furthest in your listening after you saw them */
+  const lf=lift(y)[0];
+  if(lf)add('The gig effect',`After seeing ${nm(lf.a)}, they went ${lf.from?`from <b>#${lf.from}</b>`:'from outside your top 50'} to <b>#${lf.to}</b> in your top artists`,hero(lf.a),'On Spotify, in the weeks after '+esc(day(lf.g)));
+
   /* the bucket list */
   const ticked=[...new Set(gs.filter(g=>g.fromBucket).map(g=>M.A.get(key(g.artist))).filter(Boolean))],left=latest?M.wishes.length:0;
   if(ticked.length)add('Bucket list',ticked.length===1?`You ${all?'have ticked':'ticked'} off ${nm(ticked[0])}`:`<b>${ticked.length}</b> ticked off the bucket list`,ticked.length===1?hero(ticked[0]):wall(ticked),left?`${left} still to see`:'');
@@ -1717,6 +1784,7 @@ const views={
 <button class="go play" type="button" data-play="${y}">${all?'Play all time':'Play your '+y}</button>
 <div class="rs">${R.stats.map(([n,l],j)=>`<div class="rb k${j}"><b>${n}</b>${l}</div>`).join('')}</div>
 ${clips(y)}
+${lifts(y)}
 <div class="stk">${R.acts.map(o=>`<div class="sk"><span class="art k${o.a.c}" data-art="${esc(o.a.k)}"><i>${esc(ini(o.a.name))}</i>${art(o.a.name)}</span><b>${esc(o.a.name)}${o.n>1?`<small>×${o.n}</small>`:''}</b></div>`).join('')}</div>
 ${hasPic?`<img class="rpic" src="${pic0.url}" alt="${esc(pic0.alt||'')}">`:''}
 <div class="da">${hasPic?'<button type="button" data-share="1">Share or save the picture</button>':`<button type="button" data-pic="${y}">Make a picture to share</button>`}</div>
@@ -1760,7 +1828,7 @@ ${home&&!homeEdit?`<p class="src">Miles are measured from ${esc(home.name)}. <bu
       const row=x=>{const u=okUrl(x.u,'https://www.ents24.com/'),inner=`<span><b class="rv">${esc(rplace(x))}</b><span class="rd">${esc(dspan(x))}${mi(p.far(x))}${extra(x)}</span></span>${u?OUT:''}`;
         return `<li>${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${inner}</a>`:`<div>${inner}</div>`}</li>`};
       const tix=okUrl(d.u,'https://www.ents24.com/')||okUrl(a.url,'https://www.ents24.com/');
-      return `<div class="rw${open?' open':''}"><button type="button" class="rc" data-rec="${esc(p.k)}" aria-expanded="${open}"><span class="rp"><i>${esc(ini(a.name))}</i>${img?`<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span><span class="ri"><strong>${esc(a.name)}</strong>${typeof a.fav==='string'?`<span class="rfav">${SPI}${esc(a.fav)}</span>`:''}${a.genre?`<span class="rg">${esc(a.genre)}</span>`:''}<b class="rv">${esc(rplace(d))}</b><span class="rd">${esc(dspan(d))}${mi(p.mi)}${extra(d)}</span></span><span class="rm">${more?`<span>+${more}</span>`:''}${DOWN}</span></button>${open?`<div class="rl">${typeof a.fav==='string'?`<p class="rwhy">${esc(a.fav)}, and you have not seen them live yet.</p>`:like.length?`<p class="rwhy">Suggested because you like ${esc(join(like))}.</p>`:''}${more?`<ul aria-label="Other dates">${p.ds.filter(x=>x!==d).map(row).join('')}</ul>`:''}<div class="da ract">${tix?`<a class="btn go" href="${esc(tix)}" target="_blank" rel="noopener noreferrer">Tickets${d.t?' for '+esc(d.t):''}${OUT}</a>`:''}<button type="button" data-wish="${esc(a.name)}">Add to bucket list</button></div></div>`:''}</div>`};
+      return `<div class="rw${open?' open':''}"><button type="button" class="rc" data-rec="${esc(p.k)}" aria-expanded="${open}"><span class="rp"><i>${esc(ini(a.name))}</i>${img?`<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span><span class="ri"><strong>${esc(a.name)}</strong>${p.wish?'<span class="rbk">On your bucket list</span>':''}${typeof a.fav==='string'?`<span class="rfav">${SPI}${esc(a.fav)}</span>`:''}${a.genre?`<span class="rg">${esc(a.genre)}</span>`:''}<b class="rv">${esc(rplace(d))}</b><span class="rd">${esc(dspan(d))}${mi(p.mi)}${extra(d)}</span></span><span class="rm">${more?`<span>+${more}</span>`:''}${DOWN}</span></button>${open?`<div class="rl">${typeof a.fav==='string'?`<p class="rwhy">${esc(a.fav)}, and you have not seen them live yet.</p>`:like.length?`<p class="rwhy">Suggested because you like ${esc(join(like))}.</p>`:''}${more?`<ul aria-label="Other dates">${p.ds.filter(x=>x!==d).map(row).join('')}</ul>`:''}<div class="da ract">${tix?`<a class="btn go" href="${esc(tix)}" target="_blank" rel="noopener noreferrer">Tickets${d.t?' for '+esc(d.t):''}${OUT}</a>`:''}${p.wish?`<button type="button" data-unbucket="${esc(p.wish.id)}">Take off the bucket list</button>`:`<button type="button" data-bucket="${esc(a.name)}">Add to bucket list</button>`}</div></div>`:''}</div>`};
     const made=okDay(radar.made)?dlong(radar.made).replace(/ \d{4}$/,''):'';
     return `<section class="grp"><h2>For you<span>${plural(all.length,'act')} on tour</span></h2>${note}<div class="vbar rbar"><div class="field"><label for="rsort">Show</label><select id="rsort">${opt('top','For you')}${spot.length?opt('spotify','Based on your Spotify listens'):''}${opt('soon','Playing next')}${home?opt('near','Playing near you'):''}</select></div></div>${rows.length?`<div class="recs">${rows.map(card).join('')}</div>`:`<p class="load">Nothing to show here right now.</p>`}<p class="src" style="margin-top:14px">Acts similar to the ones in your log${taste?' and the artists you play on Spotify':''}, worked out each week. Similar acts come from Deezer and dates from Ents24${made?'. Updated '+esc(made):''}.${home?'':' Add your home town on a recap page to see the date nearest to you.'}</p></section>`;
   },
@@ -2091,6 +2159,10 @@ list.addEventListener('click',e=>{
   if(b.dataset.artist!==undefined){aopen=aopen===b.dataset.artist?null:b.dataset.artist;return render()}
   if(b.dataset.rec!==undefined){ropen=ropen===b.dataset.rec?null:b.dataset.rec;return render()}
   if(b.dataset.wish){openForm('wish');artist.value=b.dataset.wish;return hint()}
+  /* one tap from For you: on the bucket list straight away, which also turns on tour alerts for the act */
+  if(b.dataset.bucket){const n=b.dataset.bucket.trim().replace(/\s+/g,' '),a=M.A.get(key(n));if(a&&a.wish)return toast(a.name+' is already on your bucket list');
+    upsert(uid(),{artist:n,wish:true,date:'',approx:'',time:'',venue:'',city:'',support:[],notes:'',fromBucket:false});commit();return toast(n+' is on your bucket list. Tour alerts are on for them now')}
+  if(b.dataset.unbucket){const w=gigs.find(x=>x.id===b.dataset.unbucket&&x.wish);if(!w)return;remove(w.id);commit();return toast(w.artist+' is off the bucket list')}
   const g=gigs.find(x=>x.id===(b.dataset.book||b.dataset.id));
   if(g)openForm(b.dataset.book?'book':'edit',g);
 });
@@ -2196,7 +2268,7 @@ $('backup').addEventListener('click',()=>{
 });
 $('signout').addEventListener('click',e=>{
   const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove the key and gigs from this device';return}
-  b.dataset.sure='';b.textContent='Disconnect this device';if(canPush){const tk=token;curSub().then(s=>s&&savePush(null,s.endpoint,tk).catch(()=>{}).then(()=>s.unsubscribe())).catch(()=>{})}ls.del('cl.push');pb.hidden=true;ls.del('cl.key');ls.del('cl.data');ls.del('cl.img');ls.del('cl.vimg');ls.del('cl.radar');radar=null;radarAt=0;ls.del('cl.sets');sets=null;setsAt=0;ls.del('cl.gt');ls.del('cl.gok');gTok=null;try{caches.delete('cl-media')}catch(e){}ls.del('cl.sp');ls.del('cl.taste');taste=null;tasteAt=0;imgs={};token='';recs=[];sha=null;askKey=false;closeForm();build();render();
+  b.dataset.sure='';b.textContent='Disconnect this device';if(canPush){const tk=token;curSub().then(s=>s&&savePush(null,s.endpoint,tk).catch(()=>{}).then(()=>s.unsubscribe())).catch(()=>{})}ls.del('cl.push');pb.hidden=true;ls.del('cl.key');ls.del('cl.data');ls.del('cl.img');ls.del('cl.vimg');ls.del('cl.radar');radar=null;radarAt=0;ls.del('cl.sets');sets=null;setsAt=0;ls.del('cl.gt');ls.del('cl.gok');gTok=null;try{caches.delete('cl-media')}catch(e){}ls.del('cl.sp');ls.del('cl.taste');ls.del('cl.listens');listens=null;taste=null;tasteAt=0;imgs={};token='';recs=[];sha=null;askKey=false;closeForm();build();render();
 });
 
 /* ---------- appearance: dark unless this device has chosen light. The choice is kept on this device ---------- */
