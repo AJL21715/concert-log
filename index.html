@@ -219,13 +219,26 @@ h2{font-size:17px;line-height:1.3;font-weight:600;margin:0}
 .mgrid{display:grid;grid-auto-flow:column dense;grid-template-rows:repeat(2,92px);grid-auto-columns:92px;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -16px;padding:0 16px;scrollbar-width:none}
 .mgrid::-webkit-scrollbar{display:none}
 .mgrid.one{grid-template-rows:200px;grid-auto-columns:min(100%,300px)}
-.mt{position:relative;min-height:0;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--tile);scroll-snap-align:start;display:grid;place-items:center}
-.mt:first-child{grid-row:span 2;grid-column:span 2}
-.mgrid.one .mt:first-child{grid-row:auto;grid-column:auto}
-.mt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.mt b{font-size:12px;font-weight:600;color:var(--mute)}
+.mtile{position:relative;min-height:0;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--tile);scroll-snap-align:start;display:grid;place-items:center}
+.mtile:first-child{grid-row:span 2;grid-column:span 2}
+.mgrid.one .mtile:first-child{grid-row:auto;grid-column:auto}
+.mtile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mtile b{font-size:12px;font-weight:600;color:var(--mute)}
 .mpl{position:absolute;left:6px;bottom:6px;display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;background:rgba(17,17,19,.72);color:#fff;font-size:11.5px;font-weight:600;line-height:14px}
 .msign{margin:10px 0 0}
+/* a random clip from each gig, on the recap */
+.rclip{padding:14px 16px 10px;border-radius:18px;background:var(--surface);box-shadow:var(--cardsh)}
+.rclip h3{margin:0;font:800 18px/24px var(--head)}
+.rclip>p{margin:3px 0 8px;font-size:13.5px;line-height:20px;color:var(--mute)}
+.rcl{display:grid}
+.rcl button{display:flex;align-items:center;gap:12px;min-height:58px;padding:8px 0;border:0;border-top:1px solid var(--line);border-radius:0;text-align:left;font-weight:400}
+.rcl button:first-child{border-top:0}
+.rcl button:hover{background:none}
+.rci{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--ink)}
+.rct{flex:1;min-width:0;display:grid;gap:1px}
+.rct b{font-size:15px;line-height:20px;font-weight:600;overflow-wrap:anywhere}
+.rct span{font-size:12.5px;line-height:17px;color:var(--mute);overflow-wrap:anywhere}
+.rcl small{flex:none;font-size:12px;color:var(--mute)}
 /* the question the day after: a card in the middle of the screen */
 .mask{width:min(420px,calc(100vw - 32px));padding:0;border:0;border-radius:24px;background:var(--pop);color:var(--text);box-shadow:0 24px 60px var(--shadow)}
 .mask::backdrop{background:rgba(0,0,0,.55)}
@@ -268,6 +281,12 @@ h2{font-size:17px;line-height:1.3;font-weight:600;margin:0}
 /* a gig's setlist: numbered songs in a card, the encore under its own heading */
 .sl{padding:14px 16px 4px;border-radius:18px;background:var(--surface);box-shadow:var(--cardsh)}
 .sl h3{margin:0;font:800 18px/24px var(--head)}
+.slh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.slt{flex:none;width:36px;height:36px;min-height:0;margin:-6px -8px -6px 0;padding:0;border:0;border-radius:50%;color:var(--mute);display:grid;place-items:center}
+.slt:hover{background:var(--hi);color:var(--text)}
+.slt svg{transform:rotate(180deg);transition:transform .2s}
+.sl.shut .slt svg{transform:none}
+.sl.shut{padding-bottom:14px}
 .sl .sub{margin:4px 0 6px;font-size:13.5px;line-height:20px;color:var(--mute)}
 .sl h4{margin:12px 0 0;font-size:12px;line-height:16px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 .sl ol{margin:0;padding:0 0 0 30px}
@@ -1026,15 +1045,19 @@ async function pullSets(){
 function setlist(g){
   if(g.approx||!sets||!sets.gigs)return '';
   const up=at(g)>M.n,e=sets.gigs[g.id],cur=e&&e.artist===g.artist&&e.date===g.date?e:null,s=cur&&cur.found;
-  const box=(sub,inner,foot)=>`<section class="sl"><h3>Setlist</h3><p class="sub">${sub}</p>${inner||''}${foot?`<p class="src">${foot}</p>`:''}</section>`;
+  const box=(sub,inner,foot)=>slCard(g,'Setlist',`<p class="sub">${sub}</p>${inner||''}${foot?`<p class="src">${foot}</p>`:''}`);
   const a=esc(g.artist);
   if(!cur)return box('Setlists are looked up each morning, so this one will show after the next check.');
   if(cur.noact)return box(`setlist.fm has no page for ${a} yet, so there is no setlist to show. It is checked again ${up?'every morning':'each week'}.`);
   if(!s||!Array.isArray(s.sets)||!s.sets.length)return up
     ?box(`No setlist yet. setlist.fm has no show by ${a} from the last few months, so there is nothing to go on. This is checked every morning, and the setlist from the next shows will appear here once they start.`)
     :box(`Nobody has added this night's setlist to setlist.fm yet. It is checked every day for two weeks after the gig, then once a week.`);
-  return up?expected(g,s):night(s);
+  return up?expected(g,s):night(g,s);
 }
+/* A setlist card. It starts open; the small arrow in its corner folds it away, and a gig folded on this device stays folded */
+let slShut=new Set();try{slShut=new Set(JSON.parse(ls.get('cl.slshut')||'[]'))}catch(e){}
+const slCard=(g,title,body)=>{const shut=slShut.has(g.id);
+  return `<section class="sl${shut?' shut':''}"><div class="slh"><h3>${title}</h3><button type="button" class="slt" data-slt="${esc(g.id)}" aria-expanded="${!shut}" aria-label="${shut?'Show':'Hide'} the setlist">${DOWN}</button></div><div class="slb"${shut?' hidden':''}>${body}</div></section>`};
 /* the songs of a setlist under the parts of the show they are in, numbered right through. `say` gives the small text under a song */
 function songList(list,say){
   let i=0;const many=list.length>1;
@@ -1046,9 +1069,9 @@ function songList(list,say){
 const extras=y=>[y.c?'Cover of '+esc(y.c):'',y.w?'With '+esc(y.w):'',y.t?'Played from tape':''];
 const fm=u=>{const l=okUrl(u,'https://www.setlist.fm/');return l?`<a href="${esc(l)}" target="_blank" rel="noopener noreferrer">setlist.fm</a>`:'setlist.fm'};
 /* a gig you went to: what was played that night */
-function night(s){
+function night(g,s){
   const n=s.sets.reduce((t,x)=>t+(Array.isArray(x.songs)?x.songs.length:0),0);
-  return `<section class="sl"><h3>Setlist</h3><p class="sub">What was played that night.</p>${songList(s.sets,y=>[...extras(y),y.i?esc(y.i):''])}<p class="src">${plural(n,'song')}. From ${fm(s.url)}.</p></section>`;
+  return slCard(g,'Setlist',`<p class="sub">What was played that night.</p>${songList(s.sets,y=>[...extras(y),y.i?esc(y.i):''])}<p class="src">${plural(n,'song')}. From ${fm(s.url)}.</p>`);
 }
 /* a gig to come: the setlist to expect, worked out each morning from the tour so far. Under each song, how many of the shows it was in */
 function expected(g,s){
@@ -1060,7 +1083,7 @@ function expected(g,s){
     :[N<2?'':y.fresh?`New: played at the last ${+y.k} shows`:+y.k>=N?'Played at every show':`Played at ${+y.k} of ${N} shows`,...extras(y)];
   const also=Array.isArray(s.also)&&s.also.length?`<h4>Sometimes played</h4><p class="also">${s.also.filter(x=>x&&typeof x.n==='string').map(x=>`${esc(x.n)} <span>${+x.k} of ${N}</span>`).join(', ')}</p>`:'';
   const last=okDay(L.date)?`Latest show: ${esc(rplace({t:L.city,v:L.venue}))}, ${esc(dlong(L.date))}. `:'';
-  return `<section class="sl"><h3>Expected setlist</h3><p class="sub">${sub}</p>${songList(s.sets,say)}${also}${spButtons(g)}<p class="src">${last}From ${fm(L.url)}, checked every morning.</p></section>`;
+  return slCard(g,'Expected setlist',`<p class="sub">${sub}</p>${songList(s.sets,say)}${also}${spButtons(g)}<p class="src">${last}From ${fm(L.url)}, checked every morning.</p>`);
 }
 /*</setlists>*/
 
@@ -1247,7 +1270,7 @@ $('mask').addEventListener('click',e=>{
 function media(g){
   const l=mList(g),ni=l.filter(x=>x.k!=='v').length,nv=l.length-ni;
   if(!l.length)return `<section class="med none"><div><h3>Photos &amp; videos</h3><p>Keep your clips from the night here, so you can find them in seconds.</p></div><button type="button" class="go" data-madd="${esc(g.id)}">Add photos &amp; videos</button></section>`;
-  const tile=(x,i)=>`<button type="button" class="mt${x.k==='v'?' v':''}" data-mopen="${esc(g.id)}" data-i="${i}" aria-label="${x.k==='v'?'Video':'Photo'} ${i+1} of ${l.length}">${okId(x.p)?`<img data-mp="${esc(x.p)}" alt="" hidden>`:`<b>${x.k==='v'?'Video':'Photo'}</b>`}${x.k==='v'?`<span class="mpl"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>${x.d?mmss(x.d):''}</span>`:''}</button>`;
+  const tile=(x,i)=>`<button type="button" class="mtile${x.k==='v'?' v':''}" data-mopen="${esc(g.id)}" data-i="${i}" aria-label="${x.k==='v'?'Video':'Photo'} ${i+1} of ${l.length}">${okId(x.p)?`<img data-mp="${esc(x.p)}" alt="" hidden>`:`<b>${x.k==='v'?'Video':'Photo'}</b>`}${x.k==='v'?`<span class="mpl"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>${x.d?mmss(x.d):''}</span>`:''}</button>`;
   return `<section class="med"><div class="mh"><div><h3>From the night</h3><span>${[ni?plural(ni,'photo'):'',nv?plural(nv,'video'):''].filter(Boolean).join(' · ')}</span></div><button type="button" class="ma" data-madd="${esc(g.id)}">+ Add</button></div>
 <div class="mgrid${l.length===1?' one':''}">${l.map(tile).join('')}</div><p class="src msign" hidden>Sign in to Google Drive to show the ones not seen on this phone yet. <button type="button" data-msign="1">Sign in</button></p></section>`;
 }
@@ -1259,6 +1282,20 @@ async function fillMedia(){
     try{const u=await previewUrl(im.dataset.mp);if(u){im.src=u;im.hidden=false}else{missing=true;im.dataset.done=''}}catch(e){if(e.gin)missing=true;im.dataset.done=''}
   }
   const m=document.querySelector('.msign');if(m)m.hidden=!missing;
+}
+
+/* On a year's recap: a button for each gig that year with a video of 15 seconds or more. Each tap picks one of its videos
+   at random and plays it full screen, so it is a different clip each time */
+const longClips=g=>mList(g).map((x,i)=>({x,i})).filter(o=>o.x.k==='v'&&+o.x.d>=15);
+function clips(y){
+  const gs=M.seen.filter(g=>(y==='all'||g.date.slice(0,4)===y)&&longClips(g).length);
+  if(!gs.length)return '';
+  return `<section class="rclip"><h3>A random clip from each gig</h3><p>Tap a gig and one of your videos from it is picked at random.</p><div class="rcl">${gs.map(g=>{const n=longClips(g).length;
+    return `<button type="button" data-clip="${esc(g.id)}"><span class="rci"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg></span><span class="rct"><b>${esc(g.artist)}</b><span>${esc(cap(when(g)))}${place(g)?' · '+esc(place(g)):''}</span></span><small>${plural(n,'clip')}</small></button>`}).join('')}</div></section>`;
+}
+function playClip(gid){
+  const g=gigs.find(x=>x.id===gid),l=longClips(g);if(!l.length)return;
+  mOpen(gid,l[Math.floor(Math.random()*l.length)].i);
 }
 
 /* ---------- full screen: swipe through them ---------- */
@@ -1679,6 +1716,7 @@ const views={
 <div class="mt">${nv(ys[i-1],BACK,'Earlier')}<h2>${all?'All time':y+' in gigs'}<span>${all?'Every gig, added up':y===M.t.slice(0,4)?'So far. It grows with every gig you add':'Your year, added up'}</span></h2>${nv(ys[i+1],CHEV,'Later')}</div>
 <button class="go play" type="button" data-play="${y}">${all?'Play all time':'Play your '+y}</button>
 <div class="rs">${R.stats.map(([n,l],j)=>`<div class="rb k${j}"><b>${n}</b>${l}</div>`).join('')}</div>
+${clips(y)}
 <div class="stk">${R.acts.map(o=>`<div class="sk"><span class="art k${o.a.c}" data-art="${esc(o.a.k)}"><i>${esc(ini(o.a.name))}</i>${art(o.a.name)}</span><b>${esc(o.a.name)}${o.n>1?`<small>×${o.n}</small>`:''}</b></div>`).join('')}</div>
 ${hasPic?`<img class="rpic" src="${pic0.url}" alt="${esc(pic0.alt||'')}">`:''}
 <div class="da">${hasPic?'<button type="button" data-share="1">Share or save the picture</button>':`<button type="button" data-pic="${y}">Make a picture to share</button>`}</div>
@@ -2041,8 +2079,11 @@ list.addEventListener('click',e=>{
   if(b.dataset.pic)return makePic(b.dataset.pic);
   if(b.dataset.share)return sharePic();
   if(b.dataset.venue!==undefined){vopen=vopen===b.dataset.venue?null:b.dataset.venue;return render()}
+  if(b.dataset.slt){const id=b.dataset.slt,sec=b.closest('.sl'),shut=!slShut.has(id);shut?slShut.add(id):slShut.delete(id);ls.set('cl.slshut',JSON.stringify([...slShut]));
+    sec.classList.toggle('shut',shut);sec.querySelector('.slb').hidden=shut;b.setAttribute('aria-expanded',String(!shut));b.setAttribute('aria-label',(shut?'Show':'Hide')+' the setlist');return}
   if(b.dataset.madd)return mPick(b.dataset.madd);
   if(b.dataset.mopen)return mOpen(b.dataset.mopen,+b.dataset.i||0);
+  if(b.dataset.clip)return playClip(b.dataset.clip);
   if(b.dataset.msign)return gSignIn().then(()=>{for(const im of document.querySelectorAll('img[data-mp]'))im.dataset.done='';fillMedia()},err=>toast(err.message,6000));
   if(b.dataset.sp)return spExport(b.dataset.sp);
   if(b.dataset.splisten)return spLogin(null,'#for-you');
