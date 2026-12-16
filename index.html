@@ -207,6 +207,64 @@ h2{font-size:17px;line-height:1.3;font-weight:600;margin:0}
 .where{font-size:13px;line-height:18px;color:var(--soft);overflow-wrap:anywhere}
 .with,.notes{font-size:12.5px;line-height:17px;color:var(--mute);overflow-wrap:anywhere}
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12px;line-height:17px;color:var(--mute);margin-top:2px}
+/* a gig's photos and videos: the first large, the rest two high beside it, scrolling sideways */
+.med{padding:14px 16px 16px;border-radius:18px;background:var(--surface);box-shadow:var(--cardsh)}
+.med h3{margin:0;font:800 18px/24px var(--head)}
+.med.none{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.med.none p{margin:3px 0 0;font-size:13.5px;line-height:20px;color:var(--mute)}
+@media (max-width:520px){.med.none{grid-template-columns:1fr}.med.none .go{justify-self:start}}
+.mh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.mh span{display:block;font-size:12.5px;line-height:17px;color:var(--mute)}
+.mh .ma{min-height:40px;padding:0 14px;font-size:14px}
+.mgrid{display:grid;grid-auto-flow:column dense;grid-template-rows:repeat(2,92px);grid-auto-columns:92px;gap:6px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -16px;padding:0 16px;scrollbar-width:none}
+.mgrid::-webkit-scrollbar{display:none}
+.mgrid.one{grid-template-rows:200px;grid-auto-columns:min(100%,300px)}
+.mt{position:relative;min-height:0;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--tile);scroll-snap-align:start;display:grid;place-items:center}
+.mt:first-child{grid-row:span 2;grid-column:span 2}
+.mgrid.one .mt:first-child{grid-row:auto;grid-column:auto}
+.mt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mt b{font-size:12px;font-weight:600;color:var(--mute)}
+.mpl{position:absolute;left:6px;bottom:6px;display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;background:rgba(17,17,19,.72);color:#fff;font-size:11.5px;font-weight:600;line-height:14px}
+.msign{margin:10px 0 0}
+/* the question the day after: a card in the middle of the screen */
+.mask{width:min(420px,calc(100vw - 32px));padding:0;border:0;border-radius:24px;background:var(--pop);color:var(--text);box-shadow:0 24px 60px var(--shadow)}
+.mask::backdrop{background:rgba(0,0,0,.55)}
+.mk{display:grid;gap:10px;padding:22px 20px 18px;text-align:center}
+.mki{justify-self:center;width:88px;height:88px;border-radius:50%;overflow:hidden;background:var(--tile)}
+.mki:empty{display:none}
+.mki img{width:100%;height:100%;object-fit:cover}
+.mk h2{margin:4px 0 0;font:800 22px/28px var(--head)}
+.mk p{margin:0;font-size:14.5px;line-height:21px;color:var(--soft)}
+.mkb{display:grid;gap:8px;margin-top:8px}
+.mkb button{min-height:50px}
+.mkb .lk{min-height:40px;border:0;color:var(--mute)}
+/* the bar at the bottom while files upload */
+.mup{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(var(--nav) + 12px + env(safe-area-inset-bottom,0px));width:min(520px,calc(100vw - 24px));display:grid;gap:10px;padding:14px 16px;border-radius:18px;background:var(--pop);box-shadow:0 12px 32px var(--shadow)}
+.mup p{margin:0;font-size:14px;line-height:20px;font-weight:600}
+.mup small{display:block;font-weight:400;font-size:12.5px;color:var(--mute)}
+.mup div{display:flex;gap:8px;flex-wrap:wrap}
+.mup button{min-height:44px}
+.mbar{display:block;height:6px;border-radius:3px;background:var(--hi);overflow:hidden}
+.mbar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+/* full screen: one at a time, swipe sideways */
+.mv{position:fixed;inset:0;z-index:30;display:grid;grid-template-rows:auto minmax(0,1fr);background:#000;color:#fff}
+.mv[hidden]{display:none}
+.mvt{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) 8px 8px 16px}
+.mvc{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.mvn{flex:1;min-width:0;font-size:13.5px;color:#C9C9C6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mvd{min-height:40px;padding:0 14px;border-color:#3A3A41;color:#fff;font-size:13.5px}
+.mvd.sure{background:#FF8A80;border-color:#FF8A80;color:#111113}
+.mvx{width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:50%;color:#fff;display:grid;place-items:center}
+.mvs{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior:contain;scrollbar-width:none}
+.mvs::-webkit-scrollbar{display:none}
+.mvi{position:relative;flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:grid;place-items:center;overflow:hidden}
+.mvi>img,.mvi>video{grid-area:1/1;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.mvi>video{width:100%;height:100%;background:#000}
+.mvp{filter:blur(1px)}
+.mvl{grid-area:1/1;z-index:1;display:grid;gap:12px;justify-items:center;padding:0 24px;text-align:center}
+.mvl:empty{display:none}
+.mvl p{margin:0;padding:8px 14px;border-radius:999px;background:rgba(17,17,19,.72);font-size:14px;line-height:20px}
+.mvl button,.mvl .btn{min-height:46px}
 /* a gig's setlist: numbered songs in a card, the encore under its own heading */
 .sl{padding:14px 16px 4px;border-radius:18px;background:var(--surface);box-shadow:var(--cardsh)}
 .sl h3{margin:0;font:800 18px/24px var(--head)}
@@ -516,6 +574,10 @@ footer>button:hover{background:none;color:var(--text)}
 </div>
 <div id="story" class="st" role="dialog" aria-modal="true" aria-label="Your year in gigs" tabindex="-1" hidden></div>
 <div id="toast" role="status" hidden></div>
+<dialog id="mask" class="mask" aria-labelledby="maskH"></dialog>
+<div id="mv" class="mv" hidden role="dialog" aria-modal="true" aria-label="Photos and videos"></div>
+<div id="mup" class="mup" role="status" hidden></div>
+<input type="file" id="mpick" accept="image/*,video/*" multiple hidden>
 
 <script>
 {
@@ -1002,6 +1064,265 @@ function expected(g,s){
 }
 /*</setlists>*/
 
+/*<media>*/
+/* Photos and videos from gigs you went to. They are kept in your own Google Drive, exactly as they came off the phone, in
+   a Concert Log folder with one folder a gig. The app is only allowed to see the files it put there (drive.file). Each
+   gig keeps the list of its files, with a small preview of each made on the phone as it is added: the previews are kept
+   in a Previews folder beside them and, once seen, on this device, so a gig's page shows them at once. The photo or
+   video itself is fetched from Drive when it is opened.
+   The day after a gig, and every time the app is opened after that until you answer, it asks for them: add them, ask
+   again tomorrow, or nothing to upload. Only gigs from the last 30 days are asked about; any gig's page can add them. */
+const G_ID='832462667347-ssrc7el23bvi03o2qicnbp0gbqo0vl3b.apps.googleusercontent.com',DRIVE='https://www.googleapis.com/drive/v3',GUP='https://www.googleapis.com/upload/drive/v3';
+const okId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{10,100}$/.test(id)?id:'';
+const mList=g=>g&&Array.isArray(g.media)?g.media.filter(x=>x&&okId(x.id)):[];
+const isVid=f=>/^video\//.test(f.type||'')||/\.(mp4|m4v|mov|3gp|3g2|webm|mkv|avi|mts|m2ts)$/i.test(f.name||'');
+const mmss=n=>Math.floor(n/60)+':'+pad(Math.round(n%60));
+let gTok=null,gWait=null,mUp=null,mAsked=false,mFor=null,mv=null;
+try{const t=JSON.parse(ls.get('cl.gt')||'null');if(t&&t.x>Date.now())gTok=t}catch(e){}
+const gHave=()=>gTok&&gTok.x>Date.now()?gTok.t:'';
+/* Google's sign in script, loaded only once photos are about to be needed, so it is ready by the time of a tap */
+function gLoad(){
+  return gWait||(gWait=new Promise((ok,no)=>{
+    if(window.google&&google.accounts&&google.accounts.oauth2)return ok();
+    const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;
+    s.onload=()=>ok();s.onerror=()=>{gWait=null;no(new Error('Google could not be reached'))};document.head.append(s);
+  }));
+}
+/* Signing in opens a small Google window, which browsers only allow straight after a tap: so this is only ever called
+   from one. The sign in lasts an hour and is kept on this device for that long. */
+function gSignIn(){
+  return new Promise((ok,no)=>{
+    if(!(window.google&&google.accounts&&google.accounts.oauth2)){gLoad().catch(()=>{});return no(new Error('Google is still loading, try again in a moment'))}
+    const c=google.accounts.oauth2.initTokenClient({client_id:G_ID,scope:'https://www.googleapis.com/auth/drive.file',
+      callback:r=>{if(!r||r.error||!r.access_token)return no(new Error(r&&r.error?'Google said '+r.error:'Google sign in did not finish'));
+        gTok={t:r.access_token,x:Date.now()+((+r.expires_in||3600)-120)*1000};ls.set('cl.gt',JSON.stringify(gTok));ls.set('cl.gok','1');ok(gTok.t)},
+      error_callback:e=>no(new Error(e&&e.type==='popup_closed'?'Google sign in was closed':'The Google sign in window could not open'))});
+    c.requestAccessToken({prompt:ls.get('cl.gok')?'':'consent'});
+  });
+}
+const needSign=()=>Object.assign(new Error('Sign in to Google Drive first'),{gin:true});
+async function gFetch(url,opt={}){
+  const t=gHave();if(!t)throw needSign();
+  const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+t}});
+  if(r.status===401){gTok=null;ls.del('cl.gt');throw needSign()}
+  return r;
+}
+const dErr=r=>Object.assign(new Error('Google Drive said '+r.status),{status:r.status});
+/* a folder by name (inside another), made when it is not there yet */
+async function gFolder(name,parent){
+  const q=`name='${name.replace(/\\/g,'\\\\').replace(/'/g,"\\'")}' and mimeType='application/vnd.google-apps.folder' and trashed=false${parent?` and '${parent}' in parents`:''}`;
+  const r=await gFetch(DRIVE+'/files?'+new URLSearchParams({q,fields:'files(id)',spaces:'drive',pageSize:'1'}));if(!r.ok)throw dErr(r);
+  const hit=((await r.json()).files||[]).map(f=>okId(f.id)).find(Boolean);if(hit)return hit;
+  const c=await gFetch(DRIVE+'/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:'application/vnd.google-apps.folder',...(parent?{parents:[parent]}:{})})});
+  if(!c.ok)throw dErr(c);const id=okId((await c.json()).id);if(!id)throw new Error('Google Drive did not make the folder');return id;
+}
+async function gigFolder(g){
+  if(okId(g.mediaDir))return g.mediaDir;
+  const root=await gFolder('Concert Log'),name=`${g.date} ${String(g.artist).trim()}${String(g.venue||'').trim()?', '+String(g.venue).trim():''}`.replace(/[\/\\]/g,'-').slice(0,120);
+  const id=await gFolder(name,root);upsert(g.id,{mediaDir:id});return id;
+}
+/* one PUT of the file to an upload, with progress. A dropped connection asks Drive how much arrived and sends the rest */
+function gPut(url,body,headers,onp){
+  return new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('PUT',url);for(const [k,v] of Object.entries(headers))x.setRequestHeader(k,v);
+    if(onp)x.upload.onprogress=e=>{if(e.lengthComputable)onp(e.loaded)};x.onload=()=>ok(x);x.onerror=x.ontimeout=()=>no(Object.assign(new Error('the connection dropped'),{net:true}));x.send(body)});
+}
+async function gUpload(file,parent,name,type,onp){
+  const init=await gFetch(GUP+'/files?uploadType=resumable&fields=id',{method:'POST',headers:{'Content-Type':'application/json; charset=UTF-8','X-Upload-Content-Type':type,'X-Upload-Content-Length':String(file.size)},body:JSON.stringify({name,parents:[parent]})});
+  if(!init.ok)throw dErr(init);const url=init.headers.get('Location');if(!url)throw new Error('Google Drive did not start the upload');
+  let from=0;
+  for(let i=0;;i++){
+    try{
+      const x=await gPut(url,from?file.slice(from):file,{'Content-Type':type,...(from?{'Content-Range':`bytes ${from}-${file.size-1}/${file.size}`}:{})},onp&&(n=>onp(from+n)));
+      if(x.status===200||x.status===201){const id=okId(JSON.parse(x.responseText).id);if(id)return id;throw new Error('Google Drive gave no file')}
+      if(x.status<500||i>=4)throw new Error('Google Drive said '+x.status);
+    }catch(e){if(!e.net||i>=4)throw e}
+    await new Promise(z=>setTimeout(z,2000*(i+1)));
+    /* how much arrived: Drive says in its Range header when the browser is allowed to read it, otherwise send it all again */
+    try{const q=await gPut(url,null,{'Content-Range':`bytes */${file.size}`});
+      if(q.status===200||q.status===201){const id=okId(JSON.parse(q.responseText).id);if(id)return id}
+      const m=/bytes=0-(\d+)/.exec(q.getResponseHeader('Range')||'');from=q.status===308&&m?+m[1]+1:0;
+    }catch(e){from=0}
+  }
+}
+/* the small preview of a photo, or of a frame a little way into a video, made on the phone. Nothing if the phone cannot read it */
+async function preview(file,vid){
+  let u='';
+  try{
+    let src,w,h,d=0;
+    if(vid){u=URL.createObjectURL(file);const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=u;
+      await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=no;setTimeout(()=>no(new Error('slow')),10000)});
+      d=isFinite(v.duration)?v.duration:0;v.currentTime=Math.min(1,d/3||0);await new Promise(ok=>{v.onseeked=ok;setTimeout(ok,3000)});src=v;w=v.videoWidth;h=v.videoHeight}
+    else{src=await createImageBitmap(file);w=src.width;h=src.height}
+    if(!w||!h)return null;
+    const k=Math.min(1,480/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
+    const b=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.74));return b?{b,w,h,d:Math.round(d)}:null;
+  }catch(e){return null}finally{if(u)URL.revokeObjectURL(u)}
+}
+/* previews, and photos once opened, are kept on this device */
+const mKey=(k,id)=>location.origin+'/__media/'+k+'/'+id,mUrls=new Map();
+async function cacheGet(k,id){try{const c=await caches.open('cl-media'),r=await c.match(mKey(k,id));return r?await r.blob():null}catch(e){return null}}
+async function cachePut(k,id,b){try{const c=await caches.open('cl-media');await c.put(mKey(k,id),new Response(b))}catch(e){}}
+/* a file from Drive, with how much has arrived */
+async function gGet(id,onp){
+  const r=await gFetch(`${DRIVE}/files/${id}?alt=media`);if(!r.ok)throw dErr(r);
+  const all=+r.headers.get('Content-Length')||0;if(!r.body||!onp)return r.blob();
+  const rd=r.body.getReader(),parts=[];let n=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;if(all)onp(Math.min(99,Math.round(n/all*100)))}
+  return new Blob(parts,{type:r.headers.get('Content-Type')||''});
+}
+async function previewUrl(id,tap){
+  if(mUrls.has(id))return mUrls.get(id);
+  let b=await cacheGet('p',id);
+  if(!b){if(!gHave())return '';b=await gGet(id);await cachePut('p',id,b)}
+  const u=URL.createObjectURL(b);mUrls.set(id,u);return u;
+}
+
+/* ---------- adding ---------- */
+function mPick(gid){mFor=gid;gLoad().catch(()=>{});const i=$('mpick');i.value='';i.click()}
+$('mpick').addEventListener('change',e=>{
+  const files=[...e.target.files].filter(f=>f&&f.size>0);e.target.value='';
+  if(!files.length||!mFor)return;
+  if(mUp&&!mUp.need)return toast('Still uploading the last ones. Add these when it has finished');
+  mUp={gid:mFor,files,need:!gHave()};drawUp();if(!mUp.need)mUpload();
+});
+async function mUpload(){
+  const job=mUp,g=()=>gigs.find(x=>x.id===job.gid);if(!job||!g())return;
+  job.need=false;job.i=0;job.pct=0;job.done=0;job.fail=[];drawUp();
+  try{
+    const dir=await gigFolder(g()),prev=await gFolder('Previews',dir);
+    for(const f of job.files){
+      job.i++;job.pct=0;drawUp();
+      try{
+        const vid=isVid(f),type=f.type||'application/octet-stream',pv=await preview(f,vid),name=String(f.name||'').trim()||`${vid?'video':'photo'}-${Date.now()}`;
+        const id=await gUpload(f,dir,name,type,n=>{const p=Math.round(n/f.size*100);if(p!==job.pct){job.pct=p;drawUp()}});
+        let pid='';if(pv){try{pid=await gUpload(pv.b,prev,'preview of '+name+'.jpg','image/jpeg');await cachePut('p',pid,pv.b)}catch(e){if(e.gin)throw e}}
+        const item={id,...(pid?{p:pid}:{}),n:name.slice(0,140),k:vid?'v':'i',m:type.slice(0,80),s:f.size,...(pv?{w:pv.w,h:pv.h}:{}),...(pv&&pv.d?{d:pv.d}:{}),at:now()};
+        upsert(job.gid,{media:[...mList(g()),item],mediaAsk:'done'});commit();job.done++;
+      }catch(e){if(e.gin)throw e;job.fail.push(f.name||'a file')}
+    }
+    const a=g().artist;
+    toast(job.fail.length?`${plural(job.done,'file')} added to ${a}. ${plural(job.fail.length,'file')} did not upload: try ${job.fail.length===1?'it':'them'} again`:`${plural(job.done,'file')} added to ${a}`,job.fail.length?9000:4500);
+    mUp=null;
+  }catch(e){
+    if(e.gin){job.files=job.files.slice(Math.max(0,job.i-1));job.need=true}
+    else{toast('Could not upload ('+e.message+'). Nothing is lost on your phone: try again',9000);mUp=null}
+  }finally{drawUp();if(view()==='gig')render()}
+}
+/* the bar at the bottom while files go up, or asking for the tap that lets Google sign in */
+function drawUp(){
+  const b=$('mup');if(!mUp){b.hidden=true;b.innerHTML='';return}
+  const g=gigs.find(x=>x.id===mUp.gid),n=mUp.files.length;b.hidden=false;
+  b.innerHTML=mUp.need
+    ?`<p>Ready to add ${plural(n,'file')} to ${esc(g?g.artist:'this gig')}. Sign in to Google Drive to upload them.</p><div><button type="button" class="go" data-mgo="1">Sign in and upload</button><button type="button" data-mstop="1">Cancel</button></div>`
+    :`<p>Uploading ${mUp.i} of ${n}${mUp.pct?' · '+mUp.pct+'%':''}<small>Keep the app open until it has finished</small></p><span class="mbar"><i style="width:${Math.round(((mUp.i-1)+mUp.pct/100)/n*100)}%"></i></span>`;
+}
+$('mup').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.mstop){mUp=null;return drawUp()}
+  if(b.dataset.mgo)gSignIn().then(()=>mUpload(),err=>toast(err.message,6000));
+});
+
+/* ---------- the question, the day after ---------- */
+function mAsk(){
+  if(mAsked||first||!token||askKey||!f.hidden||view()==='recap'||!$('mv').hidden)return;
+  const t=today(),from=new Date(Date.now()-30*864e5),lim=from.getFullYear()+'-'+pad(from.getMonth()+1)+'-'+pad(from.getDate());
+  const g=[...M.seen].reverse().find(g=>!g.approx&&g.date<t&&g.date>=lim&&!mList(g).length&&g.mediaAsk!=='no'&&g.mediaAsk!=='done'&&!(okDay(g.mediaAsk)&&g.mediaAsk>=t));
+  if(!g)return;
+  mAsked=true;gLoad().catch(()=>{});
+  const d=$('mask'),p=place(g);
+  d.innerHTML=`<div class="mk"><span class="mki" data-art="${esc(key(g.artist))}">${art(g.artist)}</span><h2 id="maskH">You saw ${esc(g.artist)}</h2><p>${esc(cap(when(g)))}${p?', '+esc(p):''}. Add your photos and videos from the night, so they are right here whenever you want to show someone.</p>
+<div class="mkb"><button type="button" class="go" data-madd="${esc(g.id)}">Add photos &amp; videos</button><button type="button" data-mlater="${esc(g.id)}">Show again tomorrow</button><button type="button" class="lk" data-mnone="${esc(g.id)}">Nothing to upload</button></div></div>`;
+  try{d.showModal()}catch(e){d.setAttribute('open','')}
+}
+$('mask').addEventListener('click',e=>{
+  const d=$('mask'),b=e.target.closest('button');if(!b){if(e.target===d)d.close();return}
+  if(b.dataset.madd){d.close();return mPick(b.dataset.madd)}
+  if(b.dataset.mlater){upsert(b.dataset.mlater,{mediaAsk:today()});d.close();commit();toast('Asking again tomorrow')}
+  if(b.dataset.mnone){upsert(b.dataset.mnone,{mediaAsk:'no'});d.close();commit()}
+});
+
+/* ---------- a gig's photos and videos ---------- */
+/* on the page of a gig you went to: the first one large, the rest in a strip beside it that scrolls, and a way to add more */
+function media(g){
+  const l=mList(g),ni=l.filter(x=>x.k!=='v').length,nv=l.length-ni;
+  if(!l.length)return `<section class="med none"><div><h3>Photos &amp; videos</h3><p>Keep your clips from the night here, so you can find them in seconds.</p></div><button type="button" class="go" data-madd="${esc(g.id)}">Add photos &amp; videos</button></section>`;
+  const tile=(x,i)=>`<button type="button" class="mt${x.k==='v'?' v':''}" data-mopen="${esc(g.id)}" data-i="${i}" aria-label="${x.k==='v'?'Video':'Photo'} ${i+1} of ${l.length}">${okId(x.p)?`<img data-mp="${esc(x.p)}" alt="" hidden>`:`<b>${x.k==='v'?'Video':'Photo'}</b>`}${x.k==='v'?`<span class="mpl"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>${x.d?mmss(x.d):''}</span>`:''}</button>`;
+  return `<section class="med"><div class="mh"><div><h3>From the night</h3><span>${[ni?plural(ni,'photo'):'',nv?plural(nv,'video'):''].filter(Boolean).join(' · ')}</span></div><button type="button" class="ma" data-madd="${esc(g.id)}">+ Add</button></div>
+<div class="mgrid${l.length===1?' one':''}">${l.map(tile).join('')}</div><p class="src msign" hidden>Sign in to Google Drive to show the ones not seen on this phone yet. <button type="button" data-msign="1">Sign in</button></p></section>`;
+}
+/* after the page is drawn: the previews, from this device or from Drive */
+async function fillMedia(){
+  let missing=false;
+  for(const im of document.querySelectorAll('img[data-mp]')){
+    if(im.dataset.done)continue;im.dataset.done='1';
+    try{const u=await previewUrl(im.dataset.mp);if(u){im.src=u;im.hidden=false}else{missing=true;im.dataset.done=''}}catch(e){if(e.gin)missing=true;im.dataset.done=''}
+  }
+  const m=document.querySelector('.msign');if(m)m.hidden=!missing;
+}
+
+/* ---------- full screen: swipe through them ---------- */
+function mOpen(gid,i){
+  const g=gigs.find(x=>x.id===gid),l=mList(g);if(!l.length)return;
+  gLoad().catch(()=>{});
+  const el=$('mv');mv={gid,l,i:Math.max(0,Math.min(l.length-1,i)),urls:new Map(),sure:false};
+  el.innerHTML=`<div class="mvt"><span class="mvc"></span><span class="mvn">${esc(g.artist)}</span><button type="button" class="mvd" data-mvdel="1" aria-label="Delete this one">Delete</button><button type="button" class="mvx" data-mvx="1" aria-label="Close"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="mvs">${l.map((x,j)=>`<div class="mvi" data-j="${j}">${okId(x.p)&&mUrls.has(x.p)?`<img class="mvp" src="${mUrls.get(x.p)}" alt="">`:''}<div class="mvl"></div></div>`).join('')}</div>`;
+  el.hidden=false;document.documentElement.classList.add('lock');
+  history.pushState({mv:1},'');
+  const sc=el.querySelector('.mvs');sc.scrollLeft=mv.i*sc.clientWidth;
+  let t=0;sc.onscroll=()=>{clearTimeout(t);t=setTimeout(()=>{const j=Math.round(sc.scrollLeft/sc.clientWidth);if(mv&&j!==mv.i){mv.i=j;mv.sure=false;mvShow()}},90)};
+  mvShow();
+}
+function mvShow(){
+  if(!mv)return;const el=$('mv');
+  el.querySelector('.mvc').textContent=`${mv.i+1} / ${mv.l.length}`;const d=el.querySelector('.mvd');d.textContent='Delete';d.classList.remove('sure');
+  for(const v of el.querySelectorAll('video'))if(+v.closest('.mvi').dataset.j!==mv.i)v.pause();
+  /* only the one showing and its neighbours are kept: a video is large */
+  for(const [j,u] of mv.urls)if(Math.abs(j-mv.i)>1){URL.revokeObjectURL(u);mv.urls.delete(j);const s=el.querySelector(`.mvi[data-j="${j}"]`);const m=s&&s.querySelector('video,img.mvf');if(m)m.remove()}
+  for(const j of [mv.i,mv.i+1,mv.i-1])if(j>=0&&j<mv.l.length)mvLoad(j);
+}
+async function mvLoad(j){
+  const x=mv.l[j],s=$('mv').querySelector(`.mvi[data-j="${j}"]`),msg=s.querySelector('.mvl'),me=mv;
+  if(me.urls.has(j)||s.dataset.busy)return;
+  const drive=`https://drive.google.com/file/d/${x.id}/view`,odd=`<p>${x.k==='v'?'This video':'This photo'} is in a format this phone cannot show here.</p><a class="btn go" href="${drive}" target="_blank" rel="noopener noreferrer">Open in Google Drive${OUT}</a>`;
+  if(!s.querySelector('.mvp')&&okId(x.p))previewUrl(x.p).then(u=>{if(u&&!s.querySelector('.mvp,.mvf,video'))s.insertAdjacentHTML('afterbegin',`<img class="mvp" src="${u}" alt="">`)}).catch(()=>{});
+  if(!gHave()&&!(x.k!=='v'&&await cacheGet('f',x.id))){msg.innerHTML=`<p>Sign in to Google Drive to see this.</p><button type="button" class="go" data-mvsign="1">Sign in</button>`;return}
+  s.dataset.busy='1';msg.innerHTML=`<p class="mvpc">Loading${x.k==='v'?' the video':''}</p>`;
+  try{
+    let b=x.k!=='v'?await cacheGet('f',x.id):null;
+    if(!b){b=await gGet(x.id,p=>{const c=msg.querySelector('.mvpc');if(c)c.textContent=`Loading${x.k==='v'?' the video':''} · ${p}%`});if(x.k!=='v'&&x.s<15e6)cachePut('f',x.id,b)}
+    if(mv!==me||Math.abs(j-me.i)>1)return;
+    const u=URL.createObjectURL(b);me.urls.set(j,u);msg.innerHTML='';
+    if(x.k==='v'){s.insertAdjacentHTML('beforeend',`<video class="mvf" src="${u}" controls playsinline preload="metadata"${j===me.i?' autoplay':''}></video>`);const v=s.querySelector('video');v.onerror=()=>{v.remove();msg.innerHTML=odd};v.onloadeddata=()=>{const p=s.querySelector('.mvp');if(p)p.remove()}}
+    else{const im=new Image();im.className='mvf';im.alt='';im.onload=()=>{const p=s.querySelector('.mvp');if(p)p.remove()};im.onerror=()=>{im.remove();msg.innerHTML=odd};im.src=u;s.append(im)}
+  }catch(e){msg.innerHTML=e.gin?`<p>Sign in to Google Drive to see this.</p><button type="button" class="go" data-mvsign="1">Sign in</button>`:e.status===404?`<p>This one is no longer in your Google Drive.</p>`:`<p>Could not load it (${esc(e.message)}).</p><button type="button" data-mvretry="${j}">Try again</button>`}
+  finally{delete s.dataset.busy}
+}
+function mClose(fromBack){
+  if(!mv)return;const el=$('mv');for(const u of mv.urls.values())URL.revokeObjectURL(u);mv=null;
+  el.hidden=true;el.innerHTML='';document.documentElement.classList.remove('lock');
+  if(!fromBack)history.back();
+}
+window.addEventListener('popstate',()=>{if(mv)mClose(true)});
+document.addEventListener('keydown',e=>{if(!mv)return;const sc=$('mv').querySelector('.mvs');
+  if(e.key==='Escape')mClose();else if(e.key==='ArrowRight')sc.scrollBy({left:sc.clientWidth,behavior:'smooth'});else if(e.key==='ArrowLeft')sc.scrollBy({left:-sc.clientWidth,behavior:'smooth'})});
+$('mv').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b||!mv)return;
+  if(b.dataset.mvx)return mClose();
+  if(b.dataset.mvsign)return gSignIn().then(()=>{for(const s of $('mv').querySelectorAll('.mvl'))s.innerHTML='';mvShow()},err=>toast(err.message,6000));
+  if(b.dataset.mvretry)return mvLoad(+b.dataset.mvretry);
+  if(b.dataset.mvdel){
+    /* two taps: the first asks, the second moves it to the Google Drive bin, where it can be got back for 30 days */
+    if(!mv.sure){mv.sure=true;b.textContent='Tap again to delete';b.classList.add('sure');return}
+    const x=mv.l[mv.i],gid=mv.gid;
+    try{if(gHave()){const r=await gFetch(`${DRIVE}/files/${x.id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({trashed:true})});if(!r.ok&&r.status!==404)throw dErr(r)}}
+    catch(err){if(!err.gin)return toast('Could not delete it ('+err.message+')',6000)}
+    const g=gigs.find(y=>y.id===gid);upsert(gid,{media:mList(g).filter(y=>y.id!==x.id)});mClose();commit();
+    toast(gHave()?'Deleted. It is in your Google Drive bin for 30 days':'Taken off this gig. It is still in your Google Drive');
+  }
+});
+/*</media>*/
+
 /*<spotify>*/
 /* An expected setlist can be made into a Spotify playlist. You sign in to Spotify once on each device, the PKCE way: there
    is no secret in the page, the login is kept only on this device, and it can only make and change playlists. The
@@ -1405,7 +1726,7 @@ ${home&&!homeEdit?`<p class="src">Miles are measured from ${esc(home.name)}. <bu
   gig(){
     const g=gigOpen(),up=at(g)>M.n,p=place(g),q=encodeURIComponent(p),listing=up&&g.auto&&/^https:\/\/www\.ents24\.com\/[^\s"'<>]+$/.test(g.auto.url||'')?g.auto.url:'',row=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
     const day=new Date(+g.date.slice(0,4),+g.date.slice(5,7)-1,+g.date.slice(8)).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-    return `<section class="grp dt"><a class="lk bk" href="${esc(back)}">${BACK}Back</a>${up?pass(g,M.up.indexOf(g),'page'):`<div class="grid">${ticket(g,'',false,true)}</div>`}
+    return `<section class="grp dt"><a class="lk bk" href="${esc(back)}">${BACK}Back</a>${up?pass(g,M.up.indexOf(g),'page'):`<div class="grid">${ticket(g,'',false,true)}</div>${media(g)}`}
 <dl class="info">${row('Date',g.approx?esc(cap(when(g)))+'. This date is a guess':esc(day))}${g.approx||(!up&&!okTime(g.time))?'':row('Start time',okTime(g.time)?g.time:'Not known yet')}${row('Where',p?esc(p):'No venue added yet')}${row('Support',g.support.length?esc(g.support.join(', ')):'None added yet')}${g.notes?row('Notes',esc(g.notes)):''}</dl>
 ${setlist(g)}
 ${M.V.has(key(g.venue))?`<figure class="vph" data-vph="${esc(key(g.venue))}">${vph(key(g.venue))}</figure>`:''}
@@ -1468,6 +1789,8 @@ function render(){
   /* opening a year plays its slideshow. Leaving the recap, by the back button say, closes it */
   if(sty&&(v!=='recap'||sty.y!==recapYear()))storyClose();
   if(!first){warmFans();warmGeo();warmPics();pullRadar();pullSets();pullTaste();saveTaste()}
+  if(v==='gig'&&!first){fillMedia();if(document.querySelector('[data-madd],[data-mopen]'))gLoad().catch(()=>{})}
+  if(!first)setTimeout(mAsk,600);
   if(v==='recap'&&!first){if(entered)playYear(recapYear());else if(sty){storyRefresh();if(!pic0||pic0.y!==sty.y)makePic(sty.y,true)}}
 }
 function note(s){$('note').textContent=s;$('note').hidden=!s}
@@ -1715,6 +2038,9 @@ list.addEventListener('click',e=>{
   if(b.dataset.pic)return makePic(b.dataset.pic);
   if(b.dataset.share)return sharePic();
   if(b.dataset.venue!==undefined){vopen=vopen===b.dataset.venue?null:b.dataset.venue;return render()}
+  if(b.dataset.madd)return mPick(b.dataset.madd);
+  if(b.dataset.mopen)return mOpen(b.dataset.mopen,+b.dataset.i||0);
+  if(b.dataset.msign)return gSignIn().then(()=>{for(const im of document.querySelectorAll('img[data-mp]'))im.dataset.done='';fillMedia()},err=>toast(err.message,6000));
   if(b.dataset.sp)return spExport(b.dataset.sp);
   if(b.dataset.splisten)return spLogin(null,'#for-you');
   if(b.dataset.spout){ls.del('cl.sp');toast('Signed out of Spotify on this device');return render()}
@@ -1826,7 +2152,7 @@ $('backup').addEventListener('click',()=>{
 });
 $('signout').addEventListener('click',e=>{
   const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove the key and gigs from this device';return}
-  b.dataset.sure='';b.textContent='Disconnect this device';if(canPush){const tk=token;curSub().then(s=>s&&savePush(null,s.endpoint,tk).catch(()=>{}).then(()=>s.unsubscribe())).catch(()=>{})}ls.del('cl.push');pb.hidden=true;ls.del('cl.key');ls.del('cl.data');ls.del('cl.img');ls.del('cl.vimg');ls.del('cl.radar');radar=null;radarAt=0;ls.del('cl.sets');sets=null;setsAt=0;ls.del('cl.sp');ls.del('cl.taste');taste=null;tasteAt=0;imgs={};token='';recs=[];sha=null;askKey=false;closeForm();build();render();
+  b.dataset.sure='';b.textContent='Disconnect this device';if(canPush){const tk=token;curSub().then(s=>s&&savePush(null,s.endpoint,tk).catch(()=>{}).then(()=>s.unsubscribe())).catch(()=>{})}ls.del('cl.push');pb.hidden=true;ls.del('cl.key');ls.del('cl.data');ls.del('cl.img');ls.del('cl.vimg');ls.del('cl.radar');radar=null;radarAt=0;ls.del('cl.sets');sets=null;setsAt=0;ls.del('cl.gt');ls.del('cl.gok');gTok=null;try{caches.delete('cl-media')}catch(e){}ls.del('cl.sp');ls.del('cl.taste');taste=null;tasteAt=0;imgs={};token='';recs=[];sha=null;askKey=false;closeForm();build();render();
 });
 
 /* ---------- appearance: dark unless this device has chosen light. The choice is kept on this device ---------- */
