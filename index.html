@@ -1053,7 +1053,7 @@ async function spFind(song,act,cover){
 const SPI='<svg class="spi" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>';
 function spButtons(g){
   const id=okPl(g.playlist),inn=!!spGet();
-  return `<div class="spb">${id?`<a class="btn spo" href="https://open.spotify.com/playlist/${id}" target="_blank" rel="noopener noreferrer">${SPI}Open in Spotify</a>`:''}<button type="button" class="${id?'spo':'spg'}" data-sp="${esc(g.id)}">${SPI}<span>${id?'Update the playlist':'Make a Spotify playlist'}</span></button></div>${inn?`<p class="src">Signed in to Spotify on this device. <button type="button" data-spout="1">Sign out of Spotify</button></p>`:''}`;
+  return `<div class="spb">${id?`<a class="btn spo" href="https://open.spotify.com/playlist/${id}" target="_blank" rel="noopener noreferrer" data-spopen="${id}">${SPI}Open in Spotify</a>`:''}<button type="button" class="${id?'spo':'spg'}" data-sp="${esc(g.id)}">${SPI}<span>${id?'Update the playlist':'Make a Spotify playlist'}</span></button></div>${inn?`<p class="src">Signed in to Spotify on this device. <button type="button" data-spout="1">Sign out of Spotify</button></p>`:''}`;
 }
 async function spExport(gid){
   const g=gigs.find(x=>x.id===gid),e=sets&&sets.gigs&&sets.gigs[gid],s=e&&e.artist===(g&&g.artist)&&e.found;
@@ -1631,6 +1631,15 @@ $('vsort').addEventListener('click',e=>{vdesc=!vdesc;e.currentTarget.textContent
 /* how the For you page is sorted is only for now: it is never saved, so the page always opens on the top picks */
 list.addEventListener('change',e=>{if(e.target.id!=='rsort')return;rsort=e.target.value;ropen=null;render();const s=$('rsort');if(s)s.focus()});
 list.addEventListener('click',e=>{
+  /* on a phone, Open in Spotify goes straight to the Spotify app. If that does not open (it is not installed) the
+     page is still showing a moment later, and the playlist opens on the web instead. On a computer the web link is used */
+  const o=e.target.closest('a[data-spopen]');
+  if(o&&okPl(o.dataset.spopen)&&/iPhone|iPad|Android/i.test(navigator.userAgent)){
+    e.preventDefault();const web=o.href;let gone=false;const hide=()=>{if(document.hidden)gone=true};
+    document.addEventListener('visibilitychange',hide);location.href='spotify:playlist:'+okPl(o.dataset.spopen);
+    setTimeout(()=>{document.removeEventListener('visibilitychange',hide);if(!gone&&!document.hidden)window.open(web,'_blank','noopener')},1600);
+    return;
+  }
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.add)return openForm(b.dataset.add);
   if(b.dataset.play)return playYear(b.dataset.play);
