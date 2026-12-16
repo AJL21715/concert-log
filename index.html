@@ -1070,8 +1070,9 @@ function expected(g,s){
    gig keeps the list of its files, with a small preview of each made on the phone as it is added: the previews are kept
    in a Previews folder beside them and, once seen, on this device, so a gig's page shows them at once. The photo or
    video itself is fetched from Drive when it is opened.
-   The day after a gig, and every time the app is opened after that until you answer, it asks for them: add them, ask
-   again tomorrow, or nothing to upload. Only gigs from the last 30 days are asked about; any gig's page can add them. */
+   The day after a gig, and every time the app is opened after that until you answer, it asks for them: add them (which
+   answers it, whether or not anything is picked), ask again later (the next time the app is opened, or come back to
+   after ten minutes away), or nothing to upload. Only gigs from the last 30 days are asked about; any gig's page can add them. */
 const G_ID='832462667347-ssrc7el23bvi03o2qicnbp0gbqo0vl3b.apps.googleusercontent.com',DRIVE='https://www.googleapis.com/drive/v3',GUP='https://www.googleapis.com/upload/drive/v3';
 const okId=id=>typeof id==='string'&&/^[A-Za-z0-9_-]{10,100}$/.test(id)?id:'';
 const mList=g=>g&&Array.isArray(g.media)?g.media.filter(x=>x&&okId(x.id)):[];
@@ -1226,18 +1227,18 @@ $('mup').addEventListener('click',e=>{
 function mAsk(){
   if(mAsked||first||!token||askKey||!f.hidden||view()==='recap'||!$('mv').hidden)return;
   const t=today(),from=new Date(Date.now()-30*864e5),lim=from.getFullYear()+'-'+pad(from.getMonth()+1)+'-'+pad(from.getDate());
-  const g=[...M.seen].reverse().find(g=>!g.approx&&g.date<t&&g.date>=lim&&!mList(g).length&&g.mediaAsk!=='no'&&g.mediaAsk!=='done'&&!(okDay(g.mediaAsk)&&g.mediaAsk>=t));
+  const g=[...M.seen].reverse().find(g=>!g.approx&&g.date<t&&g.date>=lim&&!mList(g).length&&g.mediaAsk!=='no'&&g.mediaAsk!=='done');
   if(!g)return;
   mAsked=true;gLoad().catch(()=>{});
   const d=$('mask'),p=place(g);
   d.innerHTML=`<div class="mk"><span class="mki" data-art="${esc(key(g.artist))}">${art(g.artist)}</span><h2 id="maskH">You saw ${esc(g.artist)}</h2><p>${esc(cap(when(g)))}${p?', '+esc(p):''}. Add your photos and videos from the night, so they are right here whenever you want to show someone.</p>
-<div class="mkb"><button type="button" class="go" data-madd="${esc(g.id)}">Add photos &amp; videos</button><button type="button" data-mlater="${esc(g.id)}">Show again tomorrow</button><button type="button" class="lk" data-mnone="${esc(g.id)}">Nothing to upload</button></div></div>`;
+<div class="mkb"><button type="button" class="go" data-madd="${esc(g.id)}">Add photos &amp; videos</button><button type="button" data-mlater="1">Show again later</button><button type="button" class="lk" data-mnone="${esc(g.id)}">Nothing to upload</button></div></div>`;
   try{d.showModal()}catch(e){d.setAttribute('open','')}
 }
 $('mask').addEventListener('click',e=>{
   const d=$('mask'),b=e.target.closest('button');if(!b){if(e.target===d)d.close();return}
-  if(b.dataset.madd){d.close();return mPick(b.dataset.madd)}
-  if(b.dataset.mlater){upsert(b.dataset.mlater,{mediaAsk:today()});d.close();commit();toast('Asking again tomorrow')}
+  if(b.dataset.madd){d.close();mPick(b.dataset.madd);upsert(b.dataset.madd,{mediaAsk:'done'});return commit()}
+  if(b.dataset.mlater)d.close();
   if(b.dataset.mnone){upsert(b.dataset.mnone,{mediaAsk:'no'});d.close();commit()}
 });
 
@@ -1304,6 +1305,8 @@ function mClose(fromBack){
   if(!fromBack)history.back();
 }
 window.addEventListener('popstate',()=>{if(mv)mClose(true)});
+/* back to the app after ten minutes or more away counts as opening it again, for the question */
+let mAway=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)mAway=Date.now();else if(mAway&&Date.now()-mAway>=6e5){mAway=0;mAsked=false;setTimeout(mAsk,600)}});
 document.addEventListener('keydown',e=>{if(!mv)return;const sc=$('mv').querySelector('.mvs');
   if(e.key==='Escape')mClose();else if(e.key==='ArrowRight')sc.scrollBy({left:sc.clientWidth,behavior:'smooth'});else if(e.key==='ArrowLeft')sc.scrollBy({left:-sc.clientWidth,behavior:'smooth'})});
 $('mv').addEventListener('click',async e=>{
