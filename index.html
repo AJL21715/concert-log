@@ -207,6 +207,18 @@ h2{font-size:17px;line-height:1.3;font-weight:600;margin:0}
 .where{font-size:13px;line-height:18px;color:var(--soft);overflow-wrap:anywhere}
 .with,.notes{font-size:12.5px;line-height:17px;color:var(--mute);overflow-wrap:anywhere}
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12px;line-height:17px;color:var(--mute);margin-top:2px}
+/* a gig's setlist: numbered songs in a card, the encore under its own heading */
+.sl{padding:14px 16px 4px;border-radius:18px;background:var(--surface);box-shadow:var(--cardsh)}
+.sl h3{margin:0;font:800 18px/24px var(--head)}
+.sl .sub{margin:4px 0 6px;font-size:13.5px;line-height:20px;color:var(--mute)}
+.sl h4{margin:12px 0 0;font-size:12px;line-height:16px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.sl ol{margin:0;padding:0 0 0 30px}
+.sl li{padding:8px 0;border-top:1px solid var(--line);font-size:14.5px;line-height:20px;font-weight:500;overflow-wrap:anywhere}
+.sl li:first-child{border-top:0}
+.sl li::marker{color:var(--mute);font-weight:400;font-variant-numeric:tabular-nums}
+.sl li small{display:block;font-size:12.5px;line-height:17px;font-weight:400;color:var(--mute)}
+.sl li em{margin-left:8px;font-style:normal;font-size:11.5px;font-weight:600;color:var(--accent);white-space:nowrap}
+.sl .src{margin:6px 0 12px}
 /* For you: acts like the ones in the log that are on tour. One plain, wide, low card each, which opens to show the other dates */
 .rbar{margin:0 0 12px}
 .rbar .field{flex:0 1 300px}
@@ -604,8 +616,8 @@ function build(){
 
 /* the calendar always opens on its twelve months. One month is #calendar-2027-04, so the back button returns to the months */
 const calMonth=()=>(location.hash.match(/^#calendar-(\d{4}-\d\d)$/)||[])[1]||'';
-/* a gig you are going to has its own page, #gig- and its id */
-const gigOpen=()=>{const m=location.hash.match(/^#gig-(.+)$/);if(!m)return null;let id=m[1];try{id=decodeURIComponent(id)}catch(e){}return M.up.find(g=>g.id===id)||null};
+/* every dated gig has its own page, #gig- and its id: the ones to come with directions, the ones you went to with what was played */
+const gigOpen=()=>{const m=location.hash.match(/^#gig-(.+)$/);if(!m)return null;let id=m[1];try{id=decodeURIComponent(id)}catch(e){}return M.dated.find(g=>g.id===id)||null};
 /* a year you went to gigs in has a recap, #recap-2026, and #recap-all is every gig added up */
 const inY=(g,y)=>y==='all'||g.date.slice(0,4)===y,yl=y=>y==='all'?'All time':y;
 const recapYear=()=>{const y=(location.hash.match(/^#recap-(\d{4}|all)$/)||[])[1];return y&&M.seen.some(g=>inY(g,y))?y:''};
@@ -616,7 +628,7 @@ const mname=k=>LMON[+k.slice(5)-1]+' '+k.slice(0,4);
 const ini=n=>String(n).trim().split(/\s+/).slice(0,2).map(w=>[...w][0]||'').join('').toUpperCase();
 const empty=(h,p,btn,mode)=>`<div class="empty"><h2>${h}</h2><p>${p}</p><button class="go" type="button" data-add="${mode||'new'}">${btn}</button></div>`;
 
-function ticket(g,cls,bare){
+function ticket(g,cls,bare,self){
   const up=at(g)>M.n,days=Math.round((Date.parse(g.date)-Date.parse(M.t))/864e5),where=bare?'':place(g);
   const nth=up?`Will be your ${ord(g.nth)} time`:g.nth===1?'First time seeing them':`${ord(g.nth)} time seeing them`;
   const chip=up&&!g.approx?`<span class="chip">${days<1?(okTime(g.time)?'In '+left(g):'Today'):days===1?'Tomorrow':'In '+days+' days'}</span>`:'';
@@ -624,7 +636,7 @@ function ticket(g,cls,bare){
   return `<div class="tk${up?' up':''}${cls?' '+cls:''}"><span class="stub">${stub}</span>
 <span class="body"><span class="hd"><strong>${esc(g.artist)}</strong>${chip}</span>${where?`<span class="where">${esc(where)}</span>`:''}${g.support.length?`<span class="with">With ${esc(g.support.join(', '))}</span>`:''}${g.notes?`<span class="notes">${esc(g.notes)}</span>`:''}
 <span class="meta"><span>${nth}</span>${g.approx?'<span>Date is a guess</span>':''}${g.fromBucket?'<span class="stamp">Bucket list ticked off</span>':''}</span></span>
-${up?`<a class="ed" href="#gig-${encodeURIComponent(g.id)}" aria-label="Details for ${esc(g.artist)}, ${esc(when(g))}">${CHEV}</a>`:`<button class="ed" type="button" data-id="${esc(g.id)}" aria-label="Edit ${esc(g.artist)}, ${esc(when(g))}">${CHEV}</button>`}</div>`;
+${self?'':`<a class="ed" href="#gig-${encodeURIComponent(g.id)}" aria-label="Details for ${esc(g.artist)}, ${esc(when(g))}">${CHEV}</a>`}</div>`;
 }
 
 /* a pass: one upcoming gig as a bright card. The first is the next concert, so it carries the start time and the picture. The arrow opens the gig's own page and the three dots edit it. As the banner on the other views it has neither, and on its own page it is always the large one */
@@ -909,6 +921,51 @@ function picks(){
   return out;
 }
 /*</radar>*/
+
+/*<setlists>*/
+/* Setlists come from setlist.fm through a job in the data repo that runs each morning and saves setlists.json. Like the
+   radar, the app only reads it: at most once an hour, and the last copy is kept on this device so it works offline.
+   A gig you went to gets that night's setlist. A gig to come gets the latest one from the act's current tour. */
+const SETS='https://api.github.com/repos/'+CFG.owner+'/'+CFG.repo+'/contents/setlists.json';
+let sets=null,setsAt=0;
+try{sets=JSON.parse(ls.get('cl.sets')||'null')}catch(e){sets=null}
+async function pullSets(){
+  if(!token||Date.now()-setsAt<36e5)return;setsAt=Date.now();
+  try{
+    const r=await fetch(SETS,{cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
+    if(r.status===404)return;if(!r.ok)throw fail(r.status);
+    const j=await r.json(),d=JSON.parse(dec(j.content||''));
+    if(!d||!d.gigs||typeof d.gigs!=='object')return;
+    const txt=JSON.stringify(d);if(txt===JSON.stringify(sets))return;
+    sets=d;ls.set('cl.sets',txt);if(view()==='gig')render();
+  }catch(e){setsAt=0}
+}
+/* the setlist part of a gig's page. Only what the job saved for this gig, as it is now: a changed date or act waits for the next morning */
+function setlist(g){
+  if(g.approx||!sets||!sets.gigs)return '';
+  const up=at(g)>M.n,e=sets.gigs[g.id],cur=e&&e.artist===g.artist&&e.date===g.date?e:null,s=cur&&cur.found;
+  const box=(sub,inner,foot)=>`<section class="sl"><h3>Setlist</h3><p class="sub">${sub}</p>${inner||''}${foot?`<p class="src">${foot}</p>`:''}</section>`;
+  const a=esc(g.artist);
+  if(!cur)return box('Setlists are looked up each morning, so this one will show after the next check.');
+  if(cur.noact)return box(`setlist.fm has no page for ${a} yet, so there is no setlist to show. It is checked again ${up?'every morning':'each week'}.`);
+  if(!s||!Array.isArray(s.sets)||!s.sets.length)return up
+    ?box(`No setlist yet. setlist.fm has no show by ${a} from the last few months, so there is nothing to go on. This is checked every morning, and the setlist from the next shows will appear here once they start.`)
+    :box(`Nobody has added this night's setlist to setlist.fm yet. It is checked every day for two weeks after the gig, then once a week.`);
+  const where=esc(rplace({t:s.city,v:s.venue})),on=okDay(s.date)?esc(dlong(s.date)):'',n=+s.shows||1;
+  const sub=!up?`What was played that night.`
+    :s.tour?`From ${esc(s.tour)}: the latest show, ${where} on ${on}${n>1?`, one of ${n} on this tour so far`:''}.`
+    :`Not from a tour of their own yet. This is the latest show by ${a}, ${where} on ${on}. It was not part of a tour, so it may have been a support slot, and the set on the night could be longer.`;
+  let i=0,many=s.sets.length>1;
+  const song=x=>{const bits=[x.c?'Cover of '+esc(x.c):'',x.w?'With '+esc(x.w):'',x.t?'Played from tape':'',x.i?esc(x.i):''].filter(Boolean);
+    const rare=up&&n>=3&&+x.k>0&&x.k/n<.5?`<em>${+x.k} of ${n} shows</em>`:'';
+    return `<li>${esc(x.n)}${rare}${bits.length?`<small>${bits.join(' · ')}</small>`:''}</li>`};
+  const inner=s.sets.filter(x=>x&&Array.isArray(x.songs)&&x.songs.length).map((x,j)=>{const start=i+1;i+=x.songs.length;
+    const h=x.name?esc(x.name):x.encore?'Encore'+(x.encore>1?' '+(+x.encore):''):many&&j?'Set '+(j+1):'';
+    return `${h?`<h4>${h}</h4>`:''}<ol start="${start}">${x.songs.filter(y=>y&&typeof y.n==='string').map(song).join('')}</ol>`}).join('');
+  const link=okUrl(s.url,'https://www.setlist.fm/');
+  return box(sub,inner,`${plural(i,'song')}. From ${link?`<a href="${esc(link)}" target="_blank" rel="noopener noreferrer">setlist.fm</a>`:'setlist.fm'}${up?(s.tour?', checked every morning so it follows the tour':', checked every morning'):''}.`);
+}
+/*</setlists>*/
 const homeRec=()=>{const r=recs.find(r=>r&&r.id==='settings'&&!r.deleted),h=r&&r.home;return h&&isFinite(h.lat)&&isFinite(h.lon)?h:null};
 const milesBetween=(a,b)=>{const p=Math.PI/180,x=Math.sin((b.lat-a.lat)*p/2)**2+Math.cos(a.lat*p)*Math.cos(b.lat*p)*Math.sin((b.lon-a.lon)*p/2)**2;return 7917.6*Math.asin(Math.sqrt(x))};
 const PLACE='https://photon.komoot.io/api/?limit=5&lang=en&lat=53&lon=-1.8&zoom=6&location_bias_scale=0.4&'+['place:city','place:town','place:village','place:suburb','place:hamlet'].map(t=>'osm_tag='+t).join('&')+'&q=';
@@ -1153,13 +1210,14 @@ ${home&&!homeEdit?`<p class="src">Miles are measured from ${esc(home.name)}. <bu
     return `<section class="grp"><h2>For you<span>${plural(all.length,'act')} on tour</span></h2><div class="vbar rbar"><div class="field"><label for="rsort">Show</label><select id="rsort">${opt('top','Top picks for you')}${opt('soon',home?'Playing near me soon':'Playing soonest')}${home?opt('near','Nearest to me first'):''}</select></div></div>${rows.length?`<div class="recs">${rows.map(card).join('')}</div>`:`<p class="load">Nothing within ${lim} miles of home right now. Top picks has ${plural(all.length,'act')} playing further away.</p>`}<p class="src" style="margin-top:14px">Acts similar to the ones in your log, worked out each week. Similar acts come from Deezer and dates from Ents24${made?'. Updated '+esc(made):''}.${home?'':' Add your home town on a recap page to see the date nearest to you.'}</p></section>`;
   },
   gig(){
-    const g=gigOpen(),p=place(g),q=encodeURIComponent(p),listing=g.auto&&/^https:\/\/www\.ents24\.com\/[^\s"'<>]+$/.test(g.auto.url||'')?g.auto.url:'',row=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
+    const g=gigOpen(),up=at(g)>M.n,p=place(g),q=encodeURIComponent(p),listing=up&&g.auto&&/^https:\/\/www\.ents24\.com\/[^\s"'<>]+$/.test(g.auto.url||'')?g.auto.url:'',row=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
     const day=new Date(+g.date.slice(0,4),+g.date.slice(5,7)-1,+g.date.slice(8)).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-    return `<section class="grp dt"><a class="lk bk" href="${esc(back)}">${BACK}Back</a>${pass(g,M.up.indexOf(g),'page')}
-<dl class="info">${row('Date',g.approx?esc(cap(when(g)))+'. This date is a guess':esc(day))}${g.approx?'':row('Start time',okTime(g.time)?g.time:'Not known yet')}${row('Where',p?esc(p):'No venue added yet')}${row('Support',g.support.length?esc(g.support.join(', ')):'None added yet')}${g.notes?row('Notes',esc(g.notes)):''}</dl>
+    return `<section class="grp dt"><a class="lk bk" href="${esc(back)}">${BACK}Back</a>${up?pass(g,M.up.indexOf(g),'page'):`<div class="grid">${ticket(g,'',false,true)}</div>`}
+<dl class="info">${row('Date',g.approx?esc(cap(when(g)))+'. This date is a guess':esc(day))}${g.approx||(!up&&!okTime(g.time))?'':row('Start time',okTime(g.time)?g.time:'Not known yet')}${row('Where',p?esc(p):'No venue added yet')}${row('Support',g.support.length?esc(g.support.join(', ')):'None added yet')}${g.notes?row('Notes',esc(g.notes)):''}</dl>
+${setlist(g)}
 ${M.V.has(key(g.venue))?`<figure class="vph" data-vph="${esc(key(g.venue))}">${vph(key(g.venue))}</figure>`:''}
 ${p?`<iframe class="map" title="Map of ${esc(p)}" loading="lazy" referrerpolicy="no-referrer" src="https://www.google.com/maps?q=${q}&z=15&output=embed"></iframe>`:''}
-<div class="da">${p?`<a class="btn go" href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener noreferrer" aria-label="Get directions to ${esc(p)} in Google Maps, opens in a new tab">Get directions${OUT}</a>`:''}<button type="button" data-id="${esc(g.id)}">Edit this gig</button></div>
+<div class="da">${p&&up?`<a class="btn go" href="https://www.google.com/maps/dir/?api=1&destination=${q}" target="_blank" rel="noopener noreferrer" aria-label="Get directions to ${esc(p)} in Google Maps, opens in a new tab">Get directions${OUT}</a>`:''}<button type="button" data-id="${esc(g.id)}">Edit this gig</button></div>
 ${listing?`<p class="src">The start time and support acts are checked each morning against <a href="${esc(listing)}" target="_blank" rel="noopener noreferrer">this gig's Ents24 listing</a>.</p>`:''}</section>`;
   },
   cal(){
@@ -1216,7 +1274,7 @@ function render(){
   fillArt();
   /* opening a year plays its slideshow. Leaving the recap, by the back button say, closes it */
   if(sty&&(v!=='recap'||sty.y!==recapYear()))storyClose();
-  if(!first){warmFans();warmGeo();warmPics();pullRadar()}
+  if(!first){warmFans();warmGeo();warmPics();pullRadar();pullSets()}
   if(v==='recap'&&!first){if(entered)playYear(recapYear());else if(sty){storyRefresh();if(!pic0||pic0.y!==sty.y)makePic(sty.y,true)}}
 }
 function note(s){$('note').textContent=s;$('note').hidden=!s}
@@ -1563,7 +1621,7 @@ $('backup').addEventListener('click',()=>{
 });
 $('signout').addEventListener('click',e=>{
   const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove the key and gigs from this device';return}
-  b.dataset.sure='';b.textContent='Disconnect this device';if(canPush){const tk=token;curSub().then(s=>s&&savePush(null,s.endpoint,tk).catch(()=>{}).then(()=>s.unsubscribe())).catch(()=>{})}ls.del('cl.push');pb.hidden=true;ls.del('cl.key');ls.del('cl.data');ls.del('cl.img');ls.del('cl.vimg');ls.del('cl.radar');radar=null;radarAt=0;imgs={};token='';recs=[];sha=null;askKey=false;closeForm();build();render();
+  b.dataset.sure='';b.textContent='Disconnect this device';if(canPush){const tk=token;curSub().then(s=>s&&savePush(null,s.endpoint,tk).catch(()=>{}).then(()=>s.unsubscribe())).catch(()=>{})}ls.del('cl.push');pb.hidden=true;ls.del('cl.key');ls.del('cl.data');ls.del('cl.img');ls.del('cl.vimg');ls.del('cl.radar');radar=null;radarAt=0;ls.del('cl.sets');sets=null;setsAt=0;imgs={};token='';recs=[];sha=null;askKey=false;closeForm();build();render();
 });
 
 /* ---------- appearance: dark unless this device has chosen light. The choice is kept on this device ---------- */
