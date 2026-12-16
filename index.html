@@ -222,6 +222,8 @@ h2{font-size:17px;line-height:1.3;font-weight:600;margin:0}
 .sl li.slot{font-style:italic;color:var(--accent)}
 .sl li.slot small{font-style:normal}
 .sl .also{margin:6px 0 0;font-size:13.5px;line-height:21px;color:var(--soft)}
+.sl .spb{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:14px 0 2px}
+.sl .spb button{min-height:50px}
 .sl .also span{color:var(--mute);font-size:12px;white-space:nowrap}
 /* For you: acts like the ones in the log that are on tour. One plain, wide, low card each, which opens to show the other dates */
 .rbar{margin:0 0 12px}
@@ -982,9 +984,105 @@ function expected(g,s){
     :[N<2?'':y.fresh?`New: played at the last ${+y.k} shows`:+y.k>=N?'Played at every show':`Played at ${+y.k} of ${N} shows`,...extras(y)];
   const also=Array.isArray(s.also)&&s.also.length?`<h4>Sometimes played</h4><p class="also">${s.also.filter(x=>x&&typeof x.n==='string').map(x=>`${esc(x.n)} <span>${+x.k} of ${N}</span>`).join(', ')}</p>`:'';
   const last=okDay(L.date)?`Latest show: ${esc(rplace({t:L.city,v:L.venue}))}, ${esc(dlong(L.date))}. `:'';
-  return `<section class="sl"><h3>Expected setlist</h3><p class="sub">${sub}</p>${songList(s.sets,say)}${also}<p class="src">${last}From ${fm(L.url)}, checked every morning.</p></section>`;
+  return `<section class="sl"><h3>Expected setlist</h3><p class="sub">${sub}</p>${songList(s.sets,say)}${also}${spButtons(g)}<p class="src">${last}From ${fm(L.url)}, checked every morning.</p></section>`;
 }
 /*</setlists>*/
+
+/*<spotify>*/
+/* An expected setlist can be made into a Spotify playlist. You sign in to Spotify once on each device, the PKCE way: there
+   is no secret in the page, the login is kept only on this device, and it can only make and change playlists. The
+   playlist's id is saved on the gig, so pressing the button again, here or on another device, refills the same playlist
+   with the setlist as it is that day. The surprise song is left out: there is no telling which it will be. */
+const SP_ID='89603e5f742f4802a585c4d8d28a9480',SP_API='https://api.spotify.com/v1';
+const SP_BACK=location.hostname==='ajl21715.github.io'?'https://ajl21715.github.io/concert-log/':location.origin+location.pathname;
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const okPl=id=>typeof id==='string'&&/^[A-Za-z0-9]{10,40}$/.test(id)?id:'';
+let spBusy=false;
+const spGet=()=>{try{return JSON.parse(ls.get('cl.sp')||'null')}catch(e){return null}};
+async function spLogin(gid){
+  const v=b64u(crypto.getRandomValues(new Uint8Array(48))),st=b64u(crypto.getRandomValues(new Uint8Array(16)));
+  const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+  ls.set('cl.spauth',JSON.stringify({v,st,gid}));
+  location.assign('https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:SP_ID,response_type:'code',redirect_uri:SP_BACK,scope:'playlist-modify-private playlist-modify-public',code_challenge_method:'S256',code_challenge:ch,state:st}));
+}
+async function spToken(body){
+  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:SP_ID,...body})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok||!j.access_token)throw Object.assign(new Error(j.error_description||j.error||'Spotify said '+r.status),{sp:j.error});
+  /* a refresh does not always come with a new refresh token: then the old one still works */
+  const t={a:j.access_token,r:j.refresh_token||(spGet()||{}).r,x:Date.now()+((+j.expires_in||3600)-60)*1000};
+  ls.set('cl.sp',JSON.stringify(t));return t;
+}
+async function spAccess(){
+  const t=spGet();if(!t)return null;if(t.a&&Date.now()<t.x)return t.a;if(!t.r){ls.del('cl.sp');return null}
+  try{return (await spToken({grant_type:'refresh_token',refresh_token:t.r})).a}
+  catch(e){if(e.sp==='invalid_grant'){ls.del('cl.sp');return null}throw e}
+}
+async function sp(path,opt={}){
+  const a=await spAccess();if(!a)throw Object.assign(new Error('signed out'),{out:true});
+  for(let i=0;;i++){
+    const r=await fetch(SP_API+path,{...opt,headers:{Authorization:'Bearer '+a,...(opt.body?{'Content-Type':'application/json'}:{})}});
+    if(r.status===429&&i<2){await new Promise(z=>setTimeout(z,Math.min(10,+r.headers.get('Retry-After')||2)*1000));continue}
+    if(r.status===401){ls.del('cl.sp');throw Object.assign(new Error('signed out'),{out:true})}
+    if(!r.ok)throw Object.assign(new Error('Spotify said '+r.status),{status:r.status});
+    return r.status===204?null:r.json().catch(()=>null);
+  }
+}
+/* The Spotify track for one song: by the act (and for a cover, failing that, by whoever it is a cover of). The title has
+   to match, and a studio version wins over a live, karaoke or remixed one unless the setlist says it was played that way. */
+const spl=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/\(.*?\)|\[.*?\]/g,' ').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim();
+async function spFind(song,act,cover){
+  const want=spl(song);if(!want)return null;
+  for(const who of [act,cover].filter(Boolean)){
+    const j=await sp('/search?'+new URLSearchParams({type:'track',limit:'10',q:`track:${song} artist:${who}`}));
+    const by=spl(who),items=(j&&j.tracks&&Array.isArray(j.tracks.items)?j.tracks.items:[]).filter(t=>t&&t.uri&&Array.isArray(t.artists)&&t.artists.some(a=>spl(a.name)===by));
+    const score=t=>{const n=spl(t.name),base=spl(String(t.name).split(' - ')[0]);let x=base===want||n===want?4:n.startsWith(want+' ')||base.startsWith(want)?2:-99;
+      if(/\b(live|karaoke|instrumental|acoustic|demo|remix|sped up|slowed|edit)\b/i.test(t.name)&&!/\b(live|acoustic|remix)\b/i.test(song))x-=3;return x};
+    const best=items.map(t=>[score(t),t]).filter(x=>x[0]>0).sort((x,y)=>y[0]-x[0])[0];
+    if(best)return best[1].uri;
+  }
+  return null;
+}
+function spButtons(g){
+  const id=okPl(g.playlist),inn=!!spGet();
+  return `<div class="spb">${id?`<a class="btn go" href="https://open.spotify.com/playlist/${id}" target="_blank" rel="noopener noreferrer">Open in Spotify${OUT}</a>`:''}<button type="button" data-sp="${esc(g.id)}"${id?'':' class="go"'}>${id?'Update the playlist':'Make a Spotify playlist'}</button></div>${inn?`<p class="src">Signed in to Spotify on this device. <button type="button" data-spout="1">Sign out of Spotify</button></p>`:''}`;
+}
+async function spExport(gid){
+  const g=gigs.find(x=>x.id===gid),e=sets&&sets.gigs&&sets.gigs[gid],s=e&&e.artist===(g&&g.artist)&&e.found;
+  if(!g||!s||!Array.isArray(s.sets))return toast('There is no expected setlist for this gig yet');
+  if(spBusy)return;if(!spGet())return spLogin(gid);
+  spBusy=true;const btn=()=>document.querySelector(`[data-sp="${CSS.escape(gid)}"]`),say=t=>{const b=btn();if(b){b.textContent=t;b.disabled=true}};
+  try{
+    const songs=s.sets.flatMap(x=>Array.isArray(x.songs)?x.songs:[]).filter(y=>y&&typeof y.n==='string'&&!y.slot),uris=[],miss=[];
+    for(const [i,y] of songs.entries()){say(`Finding songs, ${i+1} of ${songs.length}`);const u=await spFind(y.n,g.artist,y.c);if(!u)miss.push(y.n);else if(!uris.includes(u))uris.push(u)}
+    if(!uris.length)throw new Error('none of the songs could be found on Spotify');
+    say('Making the playlist');
+    const day=new Date(+g.date.slice(0,4),+g.date.slice(5,7)-1,+g.date.slice(8)).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+    const name=`${g.artist} · ${String(g.venue||g.city||'').trim()||'Live'} · ${day}`.slice(0,100);
+    const description=`The setlist to expect${s.tour?' on '+s.tour:''}, worked out from ${plural(+s.shows||1,'show')} on setlist.fm. Updated ${dlong(today())} by Concert Log.${(s.sets.some(x=>(x.songs||[]).some(y=>y&&y.slot)))?' The surprise song is not included.':''}`.replace(/[<>]/g,'').slice(0,300);
+    let id=okPl(g.playlist);
+    if(id){try{await sp(`/playlists/${id}`,{method:'PUT',body:JSON.stringify({name,description})})}catch(e){if(e.out)throw e;id=''}}
+    if(!id){const p=await sp('/me/playlists',{method:'POST',body:JSON.stringify({name,description,public:false})});id=okPl(p&&p.id);if(!id)throw new Error('Spotify did not make the playlist')}
+    await sp(`/playlists/${id}/items`,{method:'PUT',body:JSON.stringify({uris:uris.slice(0,100)})});
+    if(uris.length>100)await sp(`/playlists/${id}/items`,{method:'POST',body:JSON.stringify({uris:uris.slice(100,200)})});
+    if(g.playlist!==id){upsert(gid,{playlist:id});commit()}else render();
+    toast(`Playlist ready with ${plural(uris.length,'song')}${miss.length?`. Not found on Spotify: ${miss.slice(0,4).join(', ')}${miss.length>4?' and '+(miss.length-4)+' more':''}`:''}`,miss.length?9000:4500);
+  }catch(e){
+    if(e.out){toast('Spotify needs you to sign in again',5000);spBusy=false;return spLogin(gid)}
+    toast(e.status===403?'Spotify refused. The Spotify account needs Premium, and has to be the one that owns the developer app or is added to it':'Could not make the playlist ('+e.message+')',9000);render();
+  }finally{spBusy=false}
+}
+/* back from signing in to Spotify: the page address carries ?code=, which is swapped for the login and taken out of the address */
+(async()=>{
+  const q=new URLSearchParams(location.search);if(!q.has('code')&&!q.has('error'))return;
+  let a=null;try{a=JSON.parse(ls.get('cl.spauth')||'null')}catch(e){a=null}ls.del('cl.spauth');
+  history.replaceState(null,'',location.pathname+(a&&a.gid?'#gig-'+encodeURIComponent(a.gid):location.hash));
+  if(q.has('error'))return toast('Spotify sign in was cancelled',5000);
+  if(!a||q.get('state')!==a.st)return toast('Spotify sign in could not finish here. Try the button again',6000);
+  try{await spToken({grant_type:'authorization_code',code:q.get('code'),redirect_uri:SP_BACK,code_verifier:a.v});render();if(a.gid)spExport(a.gid)}
+  catch(e){toast('Could not sign in to Spotify ('+e.message+')',8000);render()}
+})();
+/*</spotify>*/
 const homeRec=()=>{const r=recs.find(r=>r&&r.id==='settings'&&!r.deleted),h=r&&r.home;return h&&isFinite(h.lat)&&isFinite(h.lon)?h:null};
 const milesBetween=(a,b)=>{const p=Math.PI/180,x=Math.sin((b.lat-a.lat)*p/2)**2+Math.cos(a.lat*p)*Math.cos(b.lat*p)*Math.sin((b.lon-a.lon)*p/2)**2;return 7917.6*Math.asin(Math.sqrt(x))};
 const PLACE='https://photon.komoot.io/api/?limit=5&lang=en&lat=53&lon=-1.8&zoom=6&location_bias_scale=0.4&'+['place:city','place:town','place:village','place:suburb','place:hamlet'].map(t=>'osm_tag='+t).join('&')+'&q=';
@@ -1532,6 +1630,8 @@ list.addEventListener('click',e=>{
   if(b.dataset.pic)return makePic(b.dataset.pic);
   if(b.dataset.share)return sharePic();
   if(b.dataset.venue!==undefined){vopen=vopen===b.dataset.venue?null:b.dataset.venue;return render()}
+  if(b.dataset.sp)return spExport(b.dataset.sp);
+  if(b.dataset.spout){ls.del('cl.sp');toast('Signed out of Spotify on this device');return render()}
   if(b.dataset.artist!==undefined){aopen=aopen===b.dataset.artist?null:b.dataset.artist;return render()}
   if(b.dataset.rec!==undefined){ropen=ropen===b.dataset.rec?null:b.dataset.rec;return render()}
   if(b.dataset.wish){openForm('wish');artist.value=b.dataset.wish;return hint()}
@@ -1640,7 +1740,7 @@ $('backup').addEventListener('click',()=>{
 });
 $('signout').addEventListener('click',e=>{
   const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove the key and gigs from this device';return}
-  b.dataset.sure='';b.textContent='Disconnect this device';if(canPush){const tk=token;curSub().then(s=>s&&savePush(null,s.endpoint,tk).catch(()=>{}).then(()=>s.unsubscribe())).catch(()=>{})}ls.del('cl.push');pb.hidden=true;ls.del('cl.key');ls.del('cl.data');ls.del('cl.img');ls.del('cl.vimg');ls.del('cl.radar');radar=null;radarAt=0;ls.del('cl.sets');sets=null;setsAt=0;imgs={};token='';recs=[];sha=null;askKey=false;closeForm();build();render();
+  b.dataset.sure='';b.textContent='Disconnect this device';if(canPush){const tk=token;curSub().then(s=>s&&savePush(null,s.endpoint,tk).catch(()=>{}).then(()=>s.unsubscribe())).catch(()=>{})}ls.del('cl.push');pb.hidden=true;ls.del('cl.key');ls.del('cl.data');ls.del('cl.img');ls.del('cl.vimg');ls.del('cl.radar');radar=null;radarAt=0;ls.del('cl.sets');sets=null;setsAt=0;ls.del('cl.sp');imgs={};token='';recs=[];sha=null;askKey=false;closeForm();build();render();
 });
 
 /* ---------- appearance: dark unless this device has chosen light. The choice is kept on this device ---------- */
