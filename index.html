@@ -14,7 +14,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:dark;--bg:#111113;--surface:#1C1C20;--pop:#222227;--hi:#2E2E34;--line:#2D2D32;--edge:#3A3A41;--tile:#27272C;--text:#F3F3F1;--soft:#C9C9C6;--mute:#9D9DA0;--ph:#8E8E96;--accent:#B8C0FF;--ring:rgba(184,192,255,.2);--btn:#F3F3F1;--btnhov:#fff;--ink:#111113;--danger:#FF8A80;--shadow:rgba(0,0,0,.45);--cardsh:none;--pink:#14161C;--psoft:#3A3D46;--head:"Bricolage Grotesque",system-ui,sans-serif;--nav:65px}
 :root[data-theme=light]{color-scheme:light;--bg:#F6F6F4;--surface:#FFFFFF;--pop:#FFFFFF;--hi:#EFEFEC;--line:#E6E6E2;--edge:#CFCFCA;--tile:#EDEDEA;--text:#14161C;--soft:#3F434C;--mute:#5F636E;--ph:#6B6F7A;--accent:#3F46C8;--ring:rgba(63,70,200,.18);--btn:#14161C;--btnhov:#000;--ink:#FFFFFF;--danger:#B3261E;--shadow:rgba(20,22,28,.2);--cardsh:0 1px 2px rgba(20,22,28,.07)}
@@ -458,10 +458,13 @@ span.nv{visibility:hidden}
 .field label i{font-style:normal;color:var(--mute);margin-left:4px}
 .field label i::before{content:"\00b7\00a0"}
 .field input,.field select{font:500 16px Inter,system-ui,sans-serif;width:100%;height:52px;padding:0 16px;border:1px solid var(--edge);border-radius:12px;background:var(--surface);color:var(--text);outline:none}
+.field textarea{font:500 16px/1.45 Inter,system-ui,sans-serif;display:block;width:100%;min-height:112px;padding:14px 16px;border:1px solid var(--edge);border-radius:12px;background:var(--surface);color:var(--text);outline:none;resize:vertical}
+.info .long{white-space:pre-line;overflow-wrap:anywhere}
+.notes,.px{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .field input[type=date],.field input[type=time]{-webkit-appearance:none;appearance:none;display:block;text-align:left}
 .field input::-webkit-date-and-time-value{text-align:left}
-.field input::placeholder{color:var(--ph);font-weight:400}
-.field input:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--ring)}
+.field input::placeholder,.field textarea::placeholder{color:var(--ph);font-weight:400}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--accent);box-shadow:0 0 0 4px var(--ring)}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:12px}
 #gigFields{display:grid;gap:18px}
 .check{grid-column:1/-1;display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-size:14.5px;font-weight:500;cursor:pointer}
@@ -576,7 +579,7 @@ footer>button:hover{background:none;color:var(--text)}
           <ul id="supOpts" class="opts" role="listbox" hidden></ul>
         </div>
       </div>
-      <div class="field"><label for="notes">Notes<i>optional</i></label><input id="notes" maxlength="300" placeholder="Who you went with, best song"></div>
+      <div class="field"><label for="notes">Notes<i>optional</i></label><textarea id="notes" rows="4" maxlength="20000" placeholder="Who you went with, best song, anything you want to remember"></textarea></div>
       <p class="hint" id="hint"></p>
       <div class="acts"><button class="go" type="submit" id="save">Save gig</button><button type="button" id="del" hidden>Delete</button></div>
     </form>
@@ -641,19 +644,37 @@ const f=$('f'),list=$('list'),artist=$('artist'),date=$('date'),venue=$('venue')
 
 /* ---------- data: kept on this device, mirrored to one JSON file in a private GitHub repo ---------- */
 let token=ls.get('cl.key')||'',recs=[],sha=null,syncing=false,again=false,first=false,gigs=[];
-try{recs=JSON.parse(ls.get('cl.data')||'[]')||[]}catch(e){recs=[]}
+try{recs=JSON.parse(ls.get('cl.data')||'[]')}catch(e){}
+if(!Array.isArray(recs))recs=[];
 const hk=location.hash.match(/^#key=(.+)$/);
-if(hk){token=decodeURIComponent(hk[1]);ls.set('cl.key',token);history.replaceState(null,'',location.pathname)}
+if(hk){try{token=decodeURIComponent(hk[1]);ls.set('cl.key',token)}catch(e){}history.replaceState(null,'',location.pathname)}
 first=!recs.length;
 
 const enc=s=>{const b=new TextEncoder().encode(s);let o='';for(let i=0;i<b.length;i+=0x8000)o+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(o)};
 const dec=s=>new TextDecoder().decode(Uint8Array.from(atob(String(s).replace(/\s/g,'')),c=>c.charCodeAt(0)));
-const api=(method,body)=>fetch(API,{method,cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+/* gives up on a stalled connection. Older phones cannot, and just wait */
+const patience=()=>AbortSignal.timeout?AbortSignal.timeout(90000):undefined;
+const api=(method,body)=>fetch(API,{method,cache:'no-store',signal:patience(),headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
 const fail=status=>Object.assign(new Error('GitHub '+status),{status});
+/* the text of a saved file. GitHub leaves the contents out of its answer once a file is over 1 MB: then it is asked for by its id, which works up to 100 MB */
+async function full(j){
+  if(j.encoding==='base64')return dec(j.content||'');
+  const r=await fetch('https://api.github.com/repos/'+CFG.owner+'/'+CFG.repo+'/git/blobs/'+j.sha,{cache:'no-store',signal:patience(),headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
+  if(!r.ok)throw fail(r.status);
+  return dec((await r.json()).content||'');
+}
+/* the gigs on this device. If its storage is full, things that can be fetched again make room for them */
+function keep(txt){
+  const put=()=>{try{localStorage.setItem('cl.data',txt);return true}catch(e){return false}};
+  if(put())return;
+  for(const k of ['cl.radar','cl.taste','cl.listens','cl.sets','cl.vimg','cl.img','cl.fans','cl.geo']){ls.del(k);if(put())return}
+  toast('This phone has no room left to keep your gigs. They are still saved to GitHub when you are online',9000);
+}
+/* asks the phone never to clear the app's storage to make space */
+const holdOn=()=>{try{if(token&&navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{})}catch(e){}};
 async function pull(){
   const r=await api('GET');if(!r.ok)throw fail(r.status);
-  const j=await r.json();if(j.encoding!=='base64')throw fail(0);
-  const txt=dec(j.content||'').trim(),d=txt?JSON.parse(txt):{};
+  const j=await r.json(),txt=(await full(j)).trim(),d=txt?JSON.parse(txt):{};
   sha=j.sha;return Array.isArray(d.gigs)?d.gigs:[];
 }
 function merge(a,b){
@@ -667,7 +688,7 @@ async function sync(){
   try{
     for(let i=0;;i++){
       const remote=await pull(),merged=merge(remote,recs),out=JSON.stringify(merged);
-      if(out!==JSON.stringify(recs)){recs=merged;ls.set('cl.data',out);build();render()}
+      if(out!==JSON.stringify(recs)){recs=merged;keep(out);build();render()}
       if(out===JSON.stringify(merge(remote,[])))break;
       const r=await api('PUT',{message:'Update gigs',content:enc(JSON.stringify({version:1,gigs:merged},null,1)+'\n'),sha});
       if(r.ok){sha=(await r.json()).content.sha;break}
@@ -679,6 +700,7 @@ async function sync(){
     if(e.status===401){note('GitHub no longer accepts the access key on this device. Your gigs are still here. Connect again to carry on syncing.');needKey()}
     else if(e.status===404||e.status===403)note('This access key cannot reach concert-log-data. Check it covers that repo with Contents set to Read and write. Changes are being kept on this device.');
     else if(e.status)note('GitHub did not accept the save just now. Changes are kept on this device and it will try again.');
+    else if(e instanceof SyntaxError)note('The gigs file on GitHub could not be read. Your gigs are still here, and nothing has been overwritten.');
     else note('Offline. Changes are kept on this device and will sync when you are back online.');
   }finally{
     syncing=false;if(first){first=false;render()}
@@ -690,7 +712,7 @@ function upsert(id,d){
   if(i>=0)recs[i]=r;else recs.push(r);
 }
 function remove(id){const i=recs.findIndex(r=>r.id===id);if(i>=0)recs[i]={id,deleted:true,updated:now()}}
-function commit(){recs.sort((x,y)=>x.id<y.id?-1:1);ls.set('cl.data',JSON.stringify(recs));build();render();saveImgs();sync();artLater()}
+function commit(){recs.sort((x,y)=>x.id<y.id?-1:1);keep(JSON.stringify(recs));build();render();saveImgs();sync();artLater()}
 
 /* ---------- derived view of the data ---------- */
 let editId=null,fMode='new',toastT=0,askKey=false,sups=[],vq='',vdesc=true,vopen=null,aopen=null,lastView=null,back='#gigs',pic0=null,picN=0,picFor=null,sty=null,homeEdit=false;
@@ -1001,7 +1023,7 @@ async function pullRadar(){
   try{
     const r=await fetch(RADAR,{cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
     if(r.status===404)return;if(!r.ok)throw fail(r.status);
-    const j=await r.json(),d=JSON.parse(dec(j.content||''));
+    const d=JSON.parse(await full(await r.json()));
     if(!d||!Array.isArray(d.acts))return;
     const txt=JSON.stringify(d);if(txt===JSON.stringify(radar))return;
     radar=d;ls.set('cl.radar',txt);if(view()==='foryou')render();
@@ -1047,7 +1069,7 @@ async function pullSets(){
   try{
     const r=await fetch(SETS,{cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
     if(r.status===404)return;if(!r.ok)throw fail(r.status);
-    const j=await r.json(),d=JSON.parse(dec(j.content||''));
+    const d=JSON.parse(await full(await r.json()));
     if(!d||!d.gigs||typeof d.gigs!=='object')return;
     const txt=JSON.stringify(d);if(txt===JSON.stringify(sets))return;
     sets=d;ls.set('cl.sets',txt);if(view()==='gig')render();
@@ -1502,7 +1524,7 @@ try{listens=JSON.parse(ls.get('cl.listens')||'null')}catch(e){listens=null}
 async function pullListens(){
   try{
     const r=await fetch(LISTENS,{cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
-    if(!r.ok)return;const d=JSON.parse(dec((await r.json()).content||''));if(!d||!Array.isArray(d.weeks))return;
+    if(!r.ok)return;const d=JSON.parse(await full(await r.json()));if(!d||!Array.isArray(d.weeks))return;
     const txt=JSON.stringify(d);if(txt===JSON.stringify(listens))return;
     listens=d;ls.set('cl.listens',txt);if(view()==='recap')render();
   }catch(e){}
@@ -1511,7 +1533,7 @@ async function pullListens(){
 async function saveWeek(by,h){
   const g=await fetch(LISTENS,{cache:'no-store',headers:h});if(!g.ok&&g.status!==404)return;
   let cur={version:1,weeks:[]},sha;
-  if(g.ok){const j=await g.json();sha=j.sha;try{const d=JSON.parse(dec(j.content||''));if(d&&Array.isArray(d.weeks))cur=d}catch(e){}}
+  if(g.ok){const j=await g.json();sha=j.sha;const t=(await full(j)).trim();if(t){const d=JSON.parse(t);if(!d||!Array.isArray(d.weeks))return;cur=d}} /* one that cannot be read is left alone, not written over */
   listens=cur;ls.set('cl.listens',JSON.stringify(cur));
   const last=cur.weeks[cur.weeks.length-1];if(last&&okDay(last.d)&&Date.parse(today())-Date.parse(last.d)<7*864e5)return;
   const top=f=>[...by.values()].filter(a=>a[f]).sort((x,y)=>x[f]-y[f]).map(a=>a.n);
@@ -1526,7 +1548,7 @@ async function pullTaste(){
   try{
     const r=await fetch(TASTE,{cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
     if(r.status===404)return;if(!r.ok)throw fail(r.status);
-    const d=JSON.parse(dec((await r.json()).content||''));if(!d||!Array.isArray(d.artists))return;
+    const d=JSON.parse(await full(await r.json()));if(!d||!Array.isArray(d.artists))return;
     const txt=JSON.stringify(d);if(txt===JSON.stringify(taste))return;
     taste=d;ls.set('cl.taste',txt);if(view()==='foryou')render();
   }catch(e){tasteAt=0}
@@ -1828,7 +1850,7 @@ ${home&&!homeEdit?`<p class="src">Miles are measured from ${esc(home.name)}. <bu
     const g=gigOpen(),up=at(g)>M.n,p=place(g),q=encodeURIComponent(p),listing=up&&g.auto&&/^https:\/\/www\.ents24\.com\/[^\s"'<>]+$/.test(g.auto.url||'')?g.auto.url:'',row=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
     const day=new Date(+g.date.slice(0,4),+g.date.slice(5,7)-1,+g.date.slice(8)).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
     return `<section class="grp dt"><a class="lk bk" href="${esc(back)}">${BACK}Back</a>${up?pass(g,M.up.indexOf(g),'page'):`<div class="grid">${ticket(g,'',false,true)}</div>${media(g)}`}
-<dl class="info">${row('Date',g.approx?esc(cap(when(g)))+'. This date is a guess':esc(day))}${g.approx||(!up&&!okTime(g.time))?'':row('Start time',okTime(g.time)?g.time:'Not known yet')}${row('Where',p?esc(p):'No venue added yet')}${row('Support',g.support.length?esc(g.support.join(', ')):'None added yet')}${g.notes?row('Notes',esc(g.notes)):''}</dl>
+<dl class="info">${row('Date',g.approx?esc(cap(when(g)))+'. This date is a guess':esc(day))}${g.approx||(!up&&!okTime(g.time))?'':row('Start time',okTime(g.time)?g.time:'Not known yet')}${row('Where',p?esc(p):'No venue added yet')}${row('Support',g.support.length?esc(g.support.join(', ')):'None added yet')}${g.notes?row('Notes',`<span class="long">${esc(g.notes)}</span>`):''}</dl>
 ${setlist(g)}
 ${M.V.has(key(g.venue))?`<figure class="vph" data-vph="${esc(key(g.venue))}">${vph(key(g.venue))}</figure>`:''}
 ${p?`<iframe class="map" title="Map of ${esc(p)}" loading="lazy" referrerpolicy="no-referrer" src="https://www.google.com/maps?q=${q}&z=15&output=embed"></iframe>`:''}
@@ -1872,7 +1894,7 @@ ${listing?`<p class="src">The start time and support acts are checked each morni
 
 function render(){
   const v=view(),href={gigs:'#gigs',gig:'#gigs',recap:'#gigs',cal:'#calendar',bucket:'#bucket-list',foryou:'#for-you',artists:'#artists',venues:'#stadiums'}[v],on=!!token;
-  $('setup').hidden=on&&!askKey;$('app').hidden=!on;
+  $('setup').hidden=on&&!askKey;$('app').hidden=!on&&!recs.length; /* gigs kept here show even when the key is gone */
   document.querySelectorAll('.tabs a').forEach(a=>a.getAttribute('href')===href?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   $('nSeen').textContent=M.seen.length;$('nArt').textContent=[...M.A.values()].filter(a=>a.seen).length;$('nWish').textContent=M.wishes.length;
   $('addBtn').textContent=v==='bucket'?'Add to list':'Add a gig';
@@ -1917,7 +1939,7 @@ async function pullArtists(){
   try{
     const r=await fetch(ARTISTS,{cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
     if(r.status===404)return;if(!r.ok)throw fail(r.status);
-    const d=JSON.parse(dec((await r.json()).content||''));if(!d||!d.acts||typeof d.acts!=='object')return;
+    const d=JSON.parse(await full(await r.json()));if(!d||!d.acts||typeof d.acts!=='object')return;
     let pics=false,more=false;
     for(const [k,v] of Object.entries(d.acts)){
       if(!v||typeof v!=='object')continue;const u=okUrl(v.img);
@@ -2190,7 +2212,7 @@ $('keyLink').href='https://github.com/settings/personal-access-tokens/new?name=C
 $('keyForm').addEventListener('submit',async e=>{
   e.preventDefault();const old=token,msg=$('keyMsg');token=$('key').value.trim();
   $('keyBtn').disabled=true;msg.textContent='Checking with GitHub';
-  try{await pull();ls.set('cl.key',token);askKey=false;$('key').value='';msg.textContent='';note('');first=!recs.length;render();sync();drawPush()}
+  try{await pull();ls.set('cl.key',token);askKey=false;$('key').value='';msg.textContent='';note('');first=!recs.length;render();sync();drawPush();holdOn()}
   catch(err){
     token=old;
     msg.textContent=err.status===401?'GitHub did not recognise that key. Copy it again and paste the whole thing.':err.status===404||err.status===403?'That key works but cannot reach concert-log-data. Check steps 3 and 4.':err.status?'GitHub answered with an error ('+err.status+'). Try again in a minute.':'Could not reach GitHub. Check your connection and try again.';
@@ -2199,6 +2221,7 @@ $('keyForm').addEventListener('submit',async e=>{
 /* ---------- concert day notifications: this device registers with the browser's push service and its address is kept in push.json beside the gigs. A scheduled job in the data repo sends the message on the morning of a concert ---------- */
 const PUSH='https://api.github.com/repos/'+CFG.owner+'/'+CFG.repo+'/contents/push.json',pb=$('notify');
 const canPush='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&(location.protocol==='https:'||location.hostname==='localhost');
+const pushOpt=()=>({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(CFG.push.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))});
 const curSub=()=>navigator.serviceWorker.ready.then(r=>r.pushManager.getSubscription());
 async function savePush(add,drop,tk=token){
   const h={Authorization:'Bearer '+tk,Accept:'application/vnd.github+json','Content-Type':'application/json'};
@@ -2216,7 +2239,13 @@ async function savePush(add,drop,tk=token){
 }
 async function drawPush(){
   pb.hidden=!canPush||!token;if(pb.hidden)return;
-  const s=await curSub().catch(()=>null);let on=!!s&&Notification.permission==='granted';
+  let s=await curSub().catch(()=>null);
+  /* a phone can quietly drop its registration. If notifications were on here and are still allowed, register again */
+  if(!s&&ls.get('cl.push')){
+    if(Notification.permission==='granted')s=await navigator.serviceWorker.ready.then(r=>r.pushManager.subscribe(pushOpt())).catch(()=>null);
+    if(!s&&navigator.onLine!==false)toast('Concert day notifications have stopped on this phone. Turn them on again at the bottom of the page',9000);
+  }
+  let on=!!s&&Notification.permission==='granted';
   /* only counts as on once this device is saved beside the gigs */
   if(on&&ls.get('cl.push')!==s.endpoint){try{await savePush(s.toJSON(),ls.get('cl.push'));ls.set('cl.push',s.endpoint)}catch(e){on=false}}
   pb.dataset.on=on?'1':'';pb.textContent=on?'Turn off concert day notifications':'Turn on concert day notifications';
@@ -2236,7 +2265,7 @@ pb.addEventListener('click',async()=>{
       if(await within(asked,60000,'The phone never asked. Allow notifications for this app in your phone settings, then try again')!=='granted')toast('Notifications are blocked. Allow them for this app in your phone settings, then try again',9000);
       else{
         say('Registering this phone…');
-        const s=cur||await within(reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(CFG.push.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))}),25000,'The phone could not register for notifications. Check it is online and try again');
+        const s=cur||await within(reg.pushManager.subscribe(pushOpt()),25000,'The phone could not register for notifications. Check it is online and try again');
         say('Saving…');
         await savePush(s.toJSON(),ls.get('cl.push'));ls.set('cl.push',s.endpoint);toast('Notifications are on. You will get one on the morning of each concert',6000);
       }
@@ -2282,9 +2311,26 @@ document.addEventListener('visibilitychange',()=>{
   if(awayAt&&Date.now()-awayAt>18e5&&!document.body.classList.contains('adding')&&!sty){rsort='top';ropen=null;window.scrollTo(0,0);if(location.hash&&location.hash!=='#gigs')location.hash='#gigs';else render()}
   awayAt=0;
 });
-build();render();sync();drawPush();
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+build();render();sync();drawPush();holdOn();
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{});
+window.clUp=true;
 }
+</script>
+<script>
+/* The last resort. If the app above could not start, whatever the reason, this shows the gigs kept on this device as a plain list */
+if(!window.clUp)(function(){
+  var l=[],d=new Date(),t=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  try{l=JSON.parse(localStorage.getItem('cl.data')||'[]')}catch(e){}
+  l=(Array.isArray(l)?l:[]).filter(function(g){return g&&!g.deleted&&g.artist});
+  var box=document.createElement('div');box.id='plain';box.style.cssText='padding:20px;font:16px/1.5 system-ui,sans-serif;overflow-wrap:anywhere';
+  function add(tag,text){var e=document.createElement(tag);e.textContent=text;box.appendChild(e)}
+  add('h2','Your gigs');add('p',l.length?'The app could not start properly, so here is the plain list kept on this device. Nothing is lost.':'The app could not start, and there are no gigs kept on this device. They are safe in concert-log-data on GitHub.');
+  function part(name,rows){if(!rows.length)return;add('h3',name+' ('+rows.length+')');rows.forEach(function(g){
+    add('p',[g.date?(g.approx?'Around ':'')+(g.approx==='year'?g.date.slice(0,4):g.approx==='month'?g.date.slice(0,7):g.date.split('-').reverse().join('/')):'',g.artist,[g.venue,g.city].filter(Boolean).join(', '),(Array.isArray(g.support)?g.support:[]).length?'with '+g.support.join(', '):'',g.notes].filter(Boolean).join(' \u00b7 '))})}
+  var dated=l.filter(function(g){return typeof g.date==='string'&&g.date}).sort(function(a,b){return a.date<b.date?-1:1});
+  part('Coming up',dated.filter(function(g){return g.date>=t}));part('Been to',dated.filter(function(g){return g.date<t}).reverse());part('Bucket list',l.filter(function(g){return !g.date}));
+  document.body.insertBefore(box,document.body.firstChild);
+})();
 </script>
 </body>
 </html>
