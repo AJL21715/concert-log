@@ -1648,7 +1648,7 @@ function spNote(){
 /*<settings>*/
 /* Choices kept beside the gigs, so every device and the scheduled jobs see the same ones. A notification is on unless it was turned off */
 const setRec=()=>recs.find(r=>r&&r.id==='settings'&&!r.deleted)||{};
-const KINDS=[['day','Concert day','At 8am on the day of a gig'],['news','Gig updates','A start time or support act is announced for a gig you have booked'],['bucket','Bucket list tours','Somebody on your bucket list announces dates'],['seen','Acts you have seen','Somebody you have been to see announces dates'],['top','Your most played','Somebody on your most played list announces dates']];
+const KINDS=[['day','Concert day','At 8am on the day of a gig'],['news','Gig updates','A start time or support act is announced for a gig you have booked'],['bucket','Bucket list tours','Somebody on your bucket list announces dates'],['seen','Acts you have seen','Somebody you have been to see announces dates'],['top','Your most played','Somebody on your most played list announces dates'],['might','Acts you might like','Somebody you have played a little, and who is a strong match for your taste, announces dates']];
 const alertsOn=()=>{const a=setRec().alerts;return a&&typeof a==='object'?a:{}};
 const nopes=()=>{const n=setRec().nope;return Array.isArray(n)?n.filter(x=>typeof x==='string'&&x.trim()):[]};
 const isNope=k=>nopes().some(n=>key(n)===k);
@@ -1667,7 +1667,7 @@ function drawSettings(){
   const a=alertsOn(),on=!!pb.dataset.on;
   $('pushSay').textContent=!canPush?'This browser cannot show notifications.':on?'On for this phone. Choose which ones you get:':'Off for this phone. Turn them on, then choose which ones you get:';
   const el=document.activeElement,had=el&&el.dataset?el.dataset.kind:'';
-  $('kinds').innerHTML=KINDS.map(([k,t,d])=>`<label class="check"><input type="checkbox" role="switch" data-kind="${k}"${a[k]===false?'':' checked'}><span>${t}<small>${d}${k==='top'&&!taste?'. Needs Spotify, so nothing is sent until it is connected':''}</small></span></label>`).join('');
+  $('kinds').innerHTML=KINDS.map(([k,t,d])=>`<label class="check"><input type="checkbox" role="switch" data-kind="${k}"${a[k]===false?'':' checked'}><span>${t}<small>${d}${(k==='top'||k==='might')&&!taste?'. Needs Spotify, so nothing is sent until it is connected':''}</small></span></label>`).join('');
   if(had)for(const i of $('kinds').querySelectorAll('input'))if(i.dataset.kind===had)i.focus();
   const l=top_&&Array.isArray(top_.artists)?top_.artists.filter(x=>x&&typeof x.n==='string'):[];
   $('topList').innerHTML=l.length?`<p>Your top 20 of the last year and top 10 of the last month on Spotify. Made ${okDay(top_.made)?esc(dlong(top_.made)):'lately'}, and made again every four weeks.</p><details><summary>Show the ${plural(l.length,'artist')}</summary><ol>${l.map(x=>`<li>${esc(x.n)} <small>${[+x.year?'#'+(+x.year)+' this year':'',+x.month?'#'+(+x.month)+' this month':''].filter(Boolean).join(' · ')}</small></li>`).join('')}</ol></details>`
