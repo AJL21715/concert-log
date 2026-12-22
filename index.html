@@ -24,7 +24,28 @@ html{-webkit-text-size-adjust:100%;background:var(--bg);scroll-padding-bottom:ca
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:1040px;margin:0 auto;padding-top:calc(clamp(24px,4vw,44px) + env(safe-area-inset-top,0px));padding-bottom:calc(40px + var(--nav) + env(safe-area-inset-bottom,0px));padding-left:max(5vw,20px,env(safe-area-inset-left,0px));padding-right:max(5vw,20px,env(safe-area-inset-right,0px))}
 h1,h2,.tally b,.stub b,.ps strong{font-family:var(--head)}
-.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 40px;padding:0 4px}
+.top{display:flex;align-items:center;gap:6px;padding:0 4px}
+.gear{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:-8px 0;border-radius:50%;color:var(--mute)}
+.gear:hover{color:var(--text)}
+.set{display:grid;gap:14px;max-width:680px}
+.set[hidden]{display:none}
+.set .bk{justify-self:start}
+.set h2{margin:0}
+.sbox{display:grid;gap:8px;padding:16px;border-radius:18px;background:var(--surface);box-shadow:var(--cardsh)}
+.sbox[hidden]{display:none}
+.sbox h3{margin:0;font:800 18px/24px var(--head)}
+.sbox p{margin:0;font-size:13.5px;line-height:20px;color:var(--mute)}
+.sbox .check{padding:10px 0;border-top:1px solid var(--line)}
+.sbox .check span{display:grid;gap:2px;overflow-wrap:anywhere}
+.sbox .check small{font-size:12.5px;line-height:17px;font-weight:400;color:var(--mute)}
+.sbox .seg{background:var(--bg)}
+.sbox ol{margin:0;padding-left:1.6em;font-size:14.5px;line-height:24px}
+.sbox ol small{color:var(--mute);font-size:12.5px}
+.nrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--line);font-size:14.5px;overflow-wrap:anywhere}
+.rlike{font-size:12px;line-height:16px;font-weight:600;color:var(--accent);overflow-wrap:anywhere}
+.rseen{display:flex;align-items:center;gap:5px;font-size:12px;line-height:16px;font-weight:700;color:#5FD38D}
+:root[data-theme=light] .rseen{color:#17803D}
+.rseen::before{content:"\2713"}
 h1{margin:0;font-size:clamp(30px,4.4vw,40px);line-height:1.2;font-weight:800;letter-spacing:-.02em}
 .tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:520px;margin:12px 4px 0;font-size:12.5px;line-height:17px;color:var(--mute)}
 .tally span{display:grid;align-content:start;gap:1px}
@@ -504,6 +525,7 @@ footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--line);display
 /* appearance: dark or light, chosen per device */
 .look{align-self:stretch;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-bottom:12px;font-size:14.5px;font-weight:500;color:var(--text)}
 .look .seg{width:min(100%,230px)}
+footer>a{display:flex;align-items:center;min-height:44px;font-size:14.5px;font-weight:600;color:var(--text)}
 footer>span{min-height:28px;display:flex;align-items:center}
 footer>button{border:0;border-radius:4px;min-height:36px;padding:0;font-size:13px;line-height:1.3;font-weight:500;color:var(--soft);text-decoration:underline;text-underline-offset:3px;text-align:left}
 footer>button:hover{background:none;color:var(--text)}
@@ -522,6 +544,7 @@ footer>button:hover{background:none;color:var(--text)}
 <div class="wrap">
   <header class="top">
     <h1>Concert log</h1>
+    <a class="gear" id="gear" href="#settings" aria-label="Settings"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></a>
   </header>
 
   <section class="panel" id="setup" hidden>
@@ -588,19 +611,29 @@ footer>button:hover{background:none;color:var(--text)}
       <button type="button" id="vsort">Most been to first</button>
     </div>
     <main id="list"></main>
-    <footer>
-      <div class="look"><span id="lookL">Appearance</span>
+    <section class="grp set" id="settings" aria-label="Settings" hidden>
+      <a class="lk bk" id="setBack" href="#gigs">Back</a>
+      <h2>Settings</h2>
+      <div class="sbox"><h3>Notifications</h3>
+        <p id="pushSay"></p>
+        <button type="button" id="notify" hidden>Turn on notifications on this phone</button>
+        <div id="kinds"></div>
+      </div>
+      <div class="sbox"><h3>Your most played list</h3><div id="topList"></div></div>
+      <div class="sbox" id="nopeBox" hidden><h3>Not for me</h3><p>These stay off your For you page and send no tour alerts.</p><div id="nopes"></div></div>
+      <div class="sbox"><h3 id="lookL">Appearance</h3>
         <div class="seg" role="radiogroup" aria-labelledby="lookL">
           <label><input type="radio" name="theme" value="dark" checked><span>Dark</span></label>
           <label><input type="radio" name="theme" value="light"><span>Light</span></label>
         </div>
       </div>
-      <span id="status"></span>
-      <button type="button" id="notify" hidden>Turn on concert day notifications</button>
-      <button type="button" id="share">Copy a setup link for another device</button>
-      <button type="button" id="backup">Download a backup</button>
-      <button type="button" id="signout">Disconnect this device</button>
-    </footer>
+      <div class="sbox"><h3>This device</h3>
+        <button type="button" id="share">Copy a setup link for another device</button>
+        <button type="button" id="backup">Download a backup</button>
+        <button type="button" id="signout">Disconnect this device</button>
+      </div>
+    </section>
+    <footer><a href="#settings">Settings</a><span id="status"></span></footer>
     <nav class="tabs" aria-label="Views"><a href="#gigs"><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h13A1.5 1.5 0 0 1 20 8.5v1.6a2 2 0 0 0 0 3.8v1.6a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 15.5v-1.6a2 2 0 0 0 0-3.8z"/><path d="M14.5 9.5v5"/></svg></i>Gigs</a><a href="#calendar"><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10.5h16M8.5 3.5v4M15.5 3.5v4"/></svg></i>Calendar</a><a href="#bucket-list"><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.8l2.5 5.1 5.6.8-4.05 3.95.95 5.55L12 16.6l-5.01 2.6.96-5.55L3.9 9.7l5.6-.8z"/></svg></i>Bucket list</a><a href="#for-you"><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4l1.9 5.1L18 11l-5.1 1.9L11 18l-1.9-5.1L4 11l5.1-1.9z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg></i>For you</a><a href="#artists"><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></i>Artists</a><a href="#stadiums"><i><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="9" rx="8.5" ry="4.2"/><path d="M3.5 9v5.8C3.5 17.1 7.3 19 12 19s8.5-1.9 8.5-4.2V9"/><ellipse cx="12" cy="9" rx="3.8" ry="1.5"/></svg></i>Stadiums</a></nav>
   </div>
 </div>
@@ -667,7 +700,7 @@ async function full(j){
 function keep(txt){
   const put=()=>{try{localStorage.setItem('cl.data',txt);return true}catch(e){return false}};
   if(put())return;
-  for(const k of ['cl.radar','cl.taste','cl.listens','cl.sets','cl.vimg','cl.img','cl.fans','cl.geo']){ls.del(k);if(put())return}
+  for(const k of ['cl.radar','cl.top','cl.taste','cl.listens','cl.sets','cl.vimg','cl.img','cl.fans','cl.geo']){ls.del(k);if(put())return}
   toast('This phone has no room left to keep your gigs. They are still saved to GitHub when you are online',9000);
 }
 /* asks the phone never to clear the app's storage to make space */
@@ -754,7 +787,7 @@ const gigOpen=()=>{const m=location.hash.match(/^#gig-(.+)$/);if(!m)return null;
 /* a year you went to gigs in has a recap, #recap-2026, and #recap-all is every gig added up */
 const inY=(g,y)=>y==='all'||g.date.slice(0,4)===y,yl=y=>y==='all'?'All time':y;
 const recapYear=()=>{const y=(location.hash.match(/^#recap-(\d{4}|all)$/)||[])[1];return y&&M.seen.some(g=>inY(g,y))?y:''};
-const view=()=>location.hash==='#calendar'||calMonth()?'cal':gigOpen()?'gig':recapYear()?'recap':({'#bucket-list':'bucket','#for-you':'foryou','#artists':'artists','#stadiums':'venues'}[location.hash]||'gigs');
+const view=()=>location.hash==='#calendar'||calMonth()?'cal':gigOpen()?'gig':recapYear()?'recap':({'#bucket-list':'bucket','#for-you':'foryou','#artists':'artists','#stadiums':'venues','#settings':'settings'}[location.hash]||'gigs');
 const months=()=>{const y=+M.t.slice(0,4),m=+M.t.slice(5,7)-1;return Array.from({length:12},(_,i)=>{const d=new Date(y,m+i,1);return d.getFullYear()+'-'+pad(d.getMonth()+1)})};
 const calOpen=()=>{const c=calMonth();return months().includes(c)?c:''};
 const mname=k=>LMON[+k.slice(5)-1]+' '+k.slice(0,4);
@@ -1040,18 +1073,28 @@ const dspan=d=>okDay(d.e)&&d.e>d.d?(d.e.slice(0,7)===d.d.slice(0,7)?dlong(d.d,fa
 const rplace=d=>{const t=String(d.t||'').trim(),v=String(d.v||'').trim();return t&&v&&!key(v).includes(key(t))?t+', '+v:v||t||'Venue to be confirmed'};
 /* The suggestions still worth showing: dates that have not passed, for acts not yet in the log. Each comes with the
    date to lead with: the nearest to home, or the first when no home town is saved or no date has a position. */
+/* outside the UK, as far as the listing says: the same rule as the weekly job */
+const abroad=d=>{
+  if(/\b(dublin|cork|galway|limerick|killarney)\b/i.test(d.t||''))return true;
+  if(d.lat==null||d.lon==null)return false;const a=+d.lat,o=+d.lon;
+  return a<49.8||a>61||o< -8.2||o>1.9||(a>51&&a<54.03&&o< -5.55)||(a<51.05&&o>1.45);
+};
 function picks(){
   if(!radar||!Array.isArray(radar.acts))return [];
   const home=homeRec(),out=[];
   radar.acts.forEach((a,i)=>{
-    /* acts already in the log are left out, except ones only on the bucket list: added from here, they stay with a mark */
+    /* Acts you have seen always show. Ones booked but not seen yet are left out, and so are the ones that are not for you.
+       Ones on the bucket list stay with a mark */
     const la=a&&typeof a.name==='string'?M.A.get(key(a.name)):null;
-    if(!a||typeof a.name!=='string'||!a.name.trim()||(la&&la.all.length))return;
+    if(!a||typeof a.name!=='string'||!a.name.trim()||(la&&la.all.length&&!la.seen)||isNope(key(a.name)))return;
     const ds=(Array.isArray(a.dates)?a.dates:[]).filter(d=>d&&okDay(d.d)&&d.d>=M.t).sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
     if(!ds.length)return;
     const far=d=>home&&isFinite(d.lat)&&isFinite(d.lon)&&d.lat!==null?milesBetween(home,{lat:+d.lat,lon:+d.lon}):null;
-    const near=ds.map(d=>({d,mi:far(d)})).filter(x=>x.mi!==null).sort((x,y)=>x.mi-y.mi)[0];
-    out.push({a,k:key(a.name),i,ds,far,lead:near?near.d:ds[0],mi:near?near.mi:null,wish:la&&la.wish||null});
+    /* the date to lead with: one in the UK you have not booked, when there is one */
+    const mine=new Set(la?la.all.map(x=>x.g).filter(g=>!g.approx).map(g=>g.date):[]),free=ds.filter(d=>!mine.has(d.d));if(!free.length)return;
+    const here=free.filter(d=>!abroad(d)),lead=here.length?here:free;
+    const near=lead.map(d=>({d,mi:far(d)})).filter(x=>x.mi!==null).sort((x,y)=>x.mi-y.mi)[0];
+    out.push({a,k:key(a.name),i,ds,far,first:lead[0],mine,lead:near?near.d:lead[0],mi:near?near.mi:null,wish:la&&la.wish||null,seen:la&&la.seen?la:null});
   });
   return out;
 }
@@ -1602,7 +1645,41 @@ function spNote(){
   catch(e){toast('Could not sign in to Spotify ('+e.message+')',8000);render()}
 })();
 /*</spotify>*/
-const homeRec=()=>{const r=recs.find(r=>r&&r.id==='settings'&&!r.deleted),h=r&&r.home;return h&&isFinite(h.lat)&&isFinite(h.lon)?h:null};
+/*<settings>*/
+/* Choices kept beside the gigs, so every device and the scheduled jobs see the same ones. A notification is on unless it was turned off */
+const setRec=()=>recs.find(r=>r&&r.id==='settings'&&!r.deleted)||{};
+const KINDS=[['day','Concert day','At 8am on the day of a gig'],['news','Gig updates','A start time or support act is announced for a gig you have booked'],['bucket','Bucket list tours','Somebody on your bucket list announces dates'],['seen','Acts you have seen','Somebody you have been to see announces dates'],['top','Your most played','Somebody on your most played list announces dates']];
+const alertsOn=()=>{const a=setRec().alerts;return a&&typeof a==='object'?a:{}};
+const nopes=()=>{const n=setRec().nope;return Array.isArray(n)?n.filter(x=>typeof x==='string'&&x.trim()):[]};
+const isNope=k=>nopes().some(n=>key(n)===k);
+let top_=null,topAt=0;try{top_=JSON.parse(ls.get('cl.top')||'null')}catch(e){top_=null}
+async function pullTop(){
+  if(!token||Date.now()-topAt<36e5)return;topAt=Date.now();
+  try{
+    const r=await fetch(TASTE.replace('taste.json','top.json'),{cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
+    if(r.status===404)return;if(!r.ok)throw fail(r.status);
+    const d=JSON.parse(await full(await r.json()));if(!d||!Array.isArray(d.artists))return;
+    top_=d;ls.set('cl.top',JSON.stringify(d));if(view()==='settings')drawSettings();
+  }catch(e){topAt=0}
+}
+function drawSettings(){
+  $('setBack').href=back==='#settings'?'#gigs':back;
+  const a=alertsOn(),on=!!pb.dataset.on;
+  $('pushSay').textContent=!canPush?'This browser cannot show notifications.':on?'On for this phone. Choose which ones you get:':'Off for this phone. Turn them on, then choose which ones you get:';
+  const el=document.activeElement,had=el&&el.dataset?el.dataset.kind:'';
+  $('kinds').innerHTML=KINDS.map(([k,t,d])=>`<label class="check"><input type="checkbox" role="switch" data-kind="${k}"${a[k]===false?'':' checked'}><span>${t}<small>${d}${k==='top'&&!taste?'. Needs Spotify, so nothing is sent until it is connected':''}</small></span></label>`).join('');
+  if(had)for(const i of $('kinds').querySelectorAll('input'))if(i.dataset.kind===had)i.focus();
+  const l=top_&&Array.isArray(top_.artists)?top_.artists.filter(x=>x&&typeof x.n==='string'):[];
+  $('topList').innerHTML=l.length?`<p>Your top 20 of the last year and top 10 of the last month on Spotify. Made ${okDay(top_.made)?esc(dlong(top_.made)):'lately'}, and made again every four weeks.</p><details><summary>Show the ${plural(l.length,'artist')}</summary><ol>${l.map(x=>`<li>${esc(x.n)} <small>${[+x.year?'#'+(+x.year)+' this year':'',+x.month?'#'+(+x.month)+' this month':''].filter(Boolean).join(' · ')}</small></li>`).join('')}</ol></details>`
+    :`<p>${taste?'Your list is on its way. It is made from your Spotify listening within a day.':'Connect Spotify on the For you page and the artists you play most are listed here.'}</p>`;
+  const n=nopes();$('nopeBox').hidden=!n.length;
+  $('nopes').innerHTML=n.map(x=>`<div class="nrow"><span>${esc(x)}</span><button type="button" data-yep="${esc(x)}">Show again</button></div>`).join('');
+  pullTop();
+}
+$('settings').addEventListener('change',e=>{const k=e.target.dataset.kind;if(!k)return;upsert('settings',{alerts:{...alertsOn(),[k]:e.target.checked}});commit()});
+$('settings').addEventListener('click',e=>{const b=e.target.closest('[data-yep]');if(!b)return;upsert('settings',{nope:nopes().filter(n=>n!==b.dataset.yep)});commit();toast(b.dataset.yep+' can be suggested again, from the next weekly update')});
+/*</settings>*/
+const homeRec=()=>{const r=setRec(),h=r.home;return h&&isFinite(h.lat)&&isFinite(h.lon)?h:null};
 const milesBetween=(a,b)=>{const p=Math.PI/180,x=Math.sin((b.lat-a.lat)*p/2)**2+Math.cos(a.lat*p)*Math.cos(b.lat*p)*Math.sin((b.lon-a.lon)*p/2)**2;return 7917.6*Math.asin(Math.sqrt(x))};
 const PLACE='https://photon.komoot.io/api/?limit=5&lang=en&lat=53&lon=-1.8&zoom=6&location_bias_scale=0.4&'+['place:city','place:town','place:village','place:suburb','place:hamlet'].map(t=>'osm_tag='+t).join('&')+'&q=';
 function spot(url,q,town){
@@ -1790,6 +1867,7 @@ document.addEventListener('keydown',e=>{
 /*</story>*/
 
 const views={
+  settings:()=>'',
   recap(){
     const y=recapYear(),all=y==='all',R=recap(y),ys=[...new Set(M.seen.map(g=>g.date.slice(0,4)))].sort().concat('all'),i=ys.indexOf(y),nv=(k,ic,w)=>k?`<a class="nv" href="#recap-${k}" aria-label="${k==='all'?'All time':w+' year, '+k}">${ic}</a>`:'<span class="nv"></span>';
     const home=homeRec(),hasPic=pic0&&pic0.y===y;
@@ -1829,22 +1907,23 @@ ${home&&!homeEdit?`<p class="src">Miles are measured from ${esc(home.name)}. <bu
     if(!radar)return none('Nothing to suggest yet','Once a week the acts in your log are used to find similar acts that are on tour. The first list is on its way.');
     const all=picks(),home=homeRec(),lim=+radar.near||30,byDay=(x,y)=>x.lead.d<y.lead.d?-1:x.lead.d>y.lead.d?1:x.i-y.i;
     if(!all.length)return none('No suggestions this week','None of the acts similar to yours have dates listed right now. The list is worked out again every week.');
-    /* For you: the weekly order, artists you listen to first. Based on your Spotify: only what comes from your listening.
+    /* For you: the weekly order, by how much you are likely to like them. You might like: similar to yours
+       and not seen, whether new to you or played a little, best match first. Seen before: only those, nearest first. Based on your Spotify: only what comes from your listening.
        Playing next: every act by its first date. Playing near you: by the date nearest home */
-    const spot=all.filter(p=>p.a.sp===true);
-    if((!home&&rsort==='near')||(rsort==='spotify'&&!spot.length)||!['top','spotify','soon','near'].includes(rsort))rsort='top';
-    const rows=rsort==='spotify'?spot:rsort==='soon'?all.map(p=>({...p,lead:p.ds[0],mi:p.far(p.ds[0])})).sort((x,y)=>x.lead.d<y.lead.d?-1:x.lead.d>y.lead.d?1:x.i-y.i):rsort==='near'?[...all].sort((x,y)=>(x.mi===null)-(y.mi===null)||x.mi-y.mi||x.i-y.i):all;
+    const spot=all.filter(p=>p.a.sp===true),been=all.filter(p=>p.seen),disc=all.filter(p=>p.a.disc===true&&!p.seen),byMi=(x,y)=>(x.mi===null)-(y.mi===null)||x.mi-y.mi||x.i-y.i;
+    if((!home&&rsort==='near')||(rsort==='spotify'&&!spot.length)||(rsort==='seen'&&!been.length)||(rsort==='might'&&!disc.length)||!['top','seen','might','spotify','soon','near'].includes(rsort))rsort='top';
+    const rows=rsort==='seen'?[...been].sort(byMi):rsort==='might'?[...disc].sort((x,y)=>(x.a.away===true)-(y.a.away===true)||(+y.a.fit||0)-(+x.a.fit||0)||x.i-y.i):rsort==='spotify'?spot:rsort==='soon'?all.map(p=>({...p,lead:p.first,mi:p.far(p.first)})).sort((x,y)=>x.lead.d<y.lead.d?-1:x.lead.d>y.lead.d?1:x.i-y.i):rsort==='near'?[...all].sort(byMi):all;
     const opt=(v,t)=>`<option value="${v}"${rsort===v?' selected':''}>${t}</option>`;
     const mi=n=>n===null?'':' · '+(n<1?'under a mile':Math.round(n)+' mi');
     const extra=d=>(d.sold?' · Sold out':'')+(d.bill?' · '+(d.fest?'At ':'With ')+esc(d.bill):'');
     const card=p=>{const a=p.a,d=p.lead,open=ropen===p.k,more=p.ds.length-1,img=okUrl(a.img),like=(Array.isArray(a.like)?a.like:[]).filter(n=>typeof n==='string').slice(0,3);
       const join=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l[l.length-1];
-      const row=x=>{const u=okUrl(x.u,'https://www.ents24.com/'),inner=`<span><b class="rv">${esc(rplace(x))}</b><span class="rd">${esc(dspan(x))}${mi(p.far(x))}${extra(x)}</span></span>${u?OUT:''}`;
+      const row=x=>{const u=okUrl(x.u,'https://www.ents24.com/'),inner=`<span><b class="rv">${esc(rplace(x))}</b><span class="rd">${esc(dspan(x))}${mi(p.far(x))}${extra(x)}${p.mine.has(x.d)?' · Booked':''}</span></span>${u?OUT:''}`;
         return `<li>${u?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${inner}</a>`:`<div>${inner}</div>`}</li>`};
       const tix=okUrl(d.u,'https://www.ents24.com/')||okUrl(a.url,'https://www.ents24.com/');
-      return `<div class="rw${open?' open':''}"><button type="button" class="rc" data-rec="${esc(p.k)}" aria-expanded="${open}"><span class="rp"><i>${esc(ini(a.name))}</i>${img?`<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span><span class="ri"><strong>${esc(a.name)}</strong>${p.wish?'<span class="rbk">On your bucket list</span>':''}${typeof a.fav==='string'?`<span class="rfav">${SPI}${esc(a.fav)}</span>`:''}${a.genre?`<span class="rg">${esc(a.genre)}</span>`:''}<b class="rv">${esc(rplace(d))}</b><span class="rd">${esc(dspan(d))}${mi(p.mi)}${extra(d)}</span></span><span class="rm">${more?`<span>+${more}</span>`:''}${DOWN}</span></button>${open?`<div class="rl">${typeof a.fav==='string'?`<p class="rwhy">${esc(a.fav)}, and you have not seen them live yet.</p>`:like.length?`<p class="rwhy">Suggested because you like ${esc(join(like))}.</p>`:''}${more?`<ul aria-label="Other dates">${p.ds.filter(x=>x!==d).map(row).join('')}</ul>`:''}<div class="da ract">${tix?`<a class="btn go" href="${esc(tix)}" target="_blank" rel="noopener noreferrer">Tickets${d.t?' for '+esc(d.t):''}${OUT}</a>`:''}${p.wish?`<button type="button" data-unbucket="${esc(p.wish.id)}">Take off the bucket list</button>`:`<button type="button" data-bucket="${esc(a.name)}">Add to bucket list</button>`}</div></div>`:''}</div>`};
+      return `<div class="rw${open?' open':''}"><button type="button" class="rc" data-rec="${esc(p.k)}" aria-expanded="${open}"><span class="rp"><i>${esc(ini(a.name))}</i>${img?`<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span><span class="ri"><strong>${esc(a.name)}</strong>${p.seen?`<span class="rseen">Seen before${p.seen.head?'':' as support'}</span>`:''}${p.wish?'<span class="rbk">On your bucket list</span>':''}${typeof a.fav==='string'?`<span class="rfav">${SPI}${esc(a.fav)}</span>`:''}${a.disc===true&&!p.seen&&like.length?`<span class="rlike">Similar to ${esc(join(like.slice(0,2)))}</span>`:''}${a.genre?`<span class="rg">${esc(a.genre)}</span>`:''}<b class="rv">${esc(rplace(d))}</b><span class="rd">${esc(dspan(d))}${mi(p.mi)}${extra(d)}</span></span><span class="rm">${more?`<span>+${more}</span>`:''}${DOWN}</span></button>${open?`<div class="rl">${p.seen?`<p class="rwhy">You have seen them ${times(p.seen.seen)}${p.seen.head?'':', as support'}. Last time was ${esc(when(p.seen.last.g))}.</p>`:typeof a.fav==='string'?`<p class="rwhy">${esc(a.fav)}, and you have not seen them live yet.${like.length?` Similar to ${esc(join(like))}.`:''}</p>`:like.length?`<p class="rwhy">Suggested because you like ${esc(join(like))}.</p>`:''}${more?`<ul aria-label="Other dates">${p.ds.filter(x=>x!==d).map(row).join('')}</ul>`:''}<div class="da ract">${tix?`<a class="btn go" href="${esc(tix)}" target="_blank" rel="noopener noreferrer">Tickets${d.t?' for '+esc(d.t):''}${OUT}</a>`:''}${p.wish?`<button type="button" data-unbucket="${esc(p.wish.id)}">Take off the bucket list</button>`:`<button type="button" data-bucket="${esc(a.name)}">Add to bucket list</button>`}<button type="button" data-nope="${esc(a.name)}">Not for me</button></div></div>`:''}</div>`};
     const made=okDay(radar.made)?dlong(radar.made).replace(/ \d{4}$/,''):'';
-    return `<section class="grp"><h2>For you<span>${plural(all.length,'act')} on tour</span></h2>${note}<div class="vbar rbar"><div class="field"><label for="rsort">Show</label><select id="rsort">${opt('top','For you')}${spot.length?opt('spotify','Based on your Spotify listens'):''}${opt('soon','Playing next')}${home?opt('near','Playing near you'):''}</select></div></div>${rows.length?`<div class="recs">${rows.map(card).join('')}</div>`:`<p class="load">Nothing to show here right now.</p>`}<p class="src" style="margin-top:14px">Acts similar to the ones in your log${taste?' and the artists you play on Spotify':''}, worked out each week. Similar acts come from Deezer and dates from Ents24${made?'. Updated '+esc(made):''}.${home?'':' Add your home town on a recap page to see the date nearest to you.'}</p></section>`;
+    return `<section class="grp"><h2>For you<span>${plural(all.length,'act')} on tour</span></h2>${note}<div class="vbar rbar"><div class="field"><label for="rsort">Show</label><select id="rsort">${opt('top','For you')}${disc.length?opt('might','You might like'):''}${been.length?opt('seen','Seen before'):''}${spot.length?opt('spotify','Based on your Spotify listens'):''}${opt('soon','Playing next')}${home?opt('near','Playing near you'):''}</select></div></div>${rows.length?`<div class="recs">${rows.map(card).join('')}</div>`:`<p class="load">Nothing to show here right now.</p>`}<p class="src" style="margin-top:14px">Acts you have seen, ${taste?'artists you play on Spotify, ':''}and acts similar to yours, worked out each week. Similar acts come from Deezer and dates from Ents24${made?'. Updated '+esc(made):''}.${home?'':' Add your home town on a recap page to see the date nearest to you.'}</p></section>`;
   },
   gig(){
     const g=gigOpen(),up=at(g)>M.n,p=place(g),q=encodeURIComponent(p),listing=up&&g.auto&&/^https:\/\/www\.ents24\.com\/[^\s"'<>]+$/.test(g.auto.url||'')?g.auto.url:'',row=(k,v)=>`<div><dt>${k}</dt><dd>${v}</dd></div>`;
@@ -1893,20 +1972,21 @@ ${listing?`<p class="src">The start time and support acts are checked each morni
 };
 
 function render(){
-  const v=view(),href={gigs:'#gigs',gig:'#gigs',recap:'#gigs',cal:'#calendar',bucket:'#bucket-list',foryou:'#for-you',artists:'#artists',venues:'#stadiums'}[v],on=!!token;
+  const v=view(),inSet=v==='settings',href={settings:'',gigs:'#gigs',gig:'#gigs',recap:'#gigs',cal:'#calendar',bucket:'#bucket-list',foryou:'#for-you',artists:'#artists',venues:'#stadiums'}[v],on=!!token;
   $('setup').hidden=on&&!askKey;$('app').hidden=!on&&!recs.length; /* gigs kept here show even when the key is gone */
   document.querySelectorAll('.tabs a').forEach(a=>a.getAttribute('href')===href?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   $('nSeen').textContent=M.seen.length;$('nArt').textContent=[...M.A.values()].filter(a=>a.seen).length;$('nWish').textContent=M.wishes.length;
   $('addBtn').textContent=v==='bucket'?'Add to list':'Add a gig';
-  if(v!=='gig')back=location.hash||'#gigs';
-  if((v==='gig'||v==='recap')&&lastView!==v)window.scrollTo(0,0);
+  if(v!=='gig'&&!inSet)back=location.hash||'#gigs';
+  if((v==='gig'||v==='recap'||inSet)&&lastView!==v)window.scrollTo(0,0);
+  $('settings').hidden=!inSet;list.hidden=inSet;if(inSet)drawSettings();
   const entered=v!==lastView;
   $('vbar').hidden=v!=='venues'||first||!M.V.size;list.classList.toggle('anim',entered);lastView=v;
   const nx=first?null:M.up[0],nb=$('next');
   if(nx){
     nb.innerHTML=pass(nx,0,'banner');
   }
-  nb.hidden=!nx||v==='gigs'||v==='gig'||v==='recap'||v==='foryou'||!!calOpen();
+  nb.hidden=!nx||inSet||v==='gigs'||v==='gig'||v==='recap'||v==='foryou'||!!calOpen();
   list.innerHTML=first?'<p class="load">Loading your gigs</p>':views[v]();
   fillArt();
   /* opening a year plays its slideshow. Leaving the recap, by the back button say, closes it */
@@ -2171,6 +2251,7 @@ list.addEventListener('click',e=>{
   /* one tap from For you: on the bucket list straight away, which also turns on tour alerts for the act */
   if(b.dataset.bucket){const n=b.dataset.bucket.trim().replace(/\s+/g,' '),a=M.A.get(key(n));if(a&&a.wish)return toast(a.name+' is already on your bucket list');
     upsert(uid(),{artist:n,wish:true,date:'',approx:'',time:'',venue:'',city:'',support:[],notes:'',fromBucket:false});commit();return toast(n+' is on your bucket list. Tour alerts are on for them now')}
+  if(b.dataset.nope){const n=b.dataset.nope;if(!isNope(key(n)))upsert('settings',{nope:[...nopes(),n]});ropen=null;commit();return toast(n+' will not be suggested again. You can undo this in Settings',6000)}
   if(b.dataset.unbucket){const w=gigs.find(x=>x.id===b.dataset.unbucket&&x.wish);if(!w)return;remove(w.id);commit();return toast(w.artist+' is off the bucket list')}
   const g=gigs.find(x=>x.id===(b.dataset.book||b.dataset.id));
   if(g)openForm(b.dataset.book?'book':'edit',g);
@@ -2243,12 +2324,12 @@ async function drawPush(){
   /* a phone can quietly drop its registration. If notifications were on here and are still allowed, register again */
   if(!s&&ls.get('cl.push')){
     if(Notification.permission==='granted')s=await navigator.serviceWorker.ready.then(r=>r.pushManager.subscribe(pushOpt())).catch(()=>null);
-    if(!s&&navigator.onLine!==false)toast('Concert day notifications have stopped on this phone. Turn them on again at the bottom of the page',9000);
+    if(!s&&navigator.onLine!==false)toast('Notifications have stopped on this phone. Turn them on again in Settings',9000);
   }
   let on=!!s&&Notification.permission==='granted';
   /* only counts as on once this device is saved beside the gigs */
   if(on&&ls.get('cl.push')!==s.endpoint){try{await savePush(s.toJSON(),ls.get('cl.push'));ls.set('cl.push',s.endpoint)}catch(e){on=false}}
-  pb.dataset.on=on?'1':'';pb.textContent=on?'Turn off concert day notifications':'Turn on concert day notifications';
+  pb.dataset.on=on?'1':'';pb.textContent=on?'Turn off notifications on this phone':'Turn on notifications on this phone';if(view()==='settings')drawSettings();
 }
 const within=(p,ms,why)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(Object.assign(new Error(why),{stall:true})),ms))]);
 pb.addEventListener('click',async()=>{
@@ -2267,11 +2348,11 @@ pb.addEventListener('click',async()=>{
         say('Registering this phone…');
         const s=cur||await within(reg.pushManager.subscribe(pushOpt()),25000,'The phone could not register for notifications. Check it is online and try again');
         say('Saving…');
-        await savePush(s.toJSON(),ls.get('cl.push'));ls.set('cl.push',s.endpoint);toast('Notifications are on. You will get one on the morning of each concert',6000);
+        await savePush(s.toJSON(),ls.get('cl.push'));ls.set('cl.push',s.endpoint);toast('Notifications are on. Choose which ones you get below',6000);
       }
     }
   }catch(e){toast(e.stall?e.message:navigator.onLine===false?'You are offline. Try again when you are back online':'Could not change notifications ('+(e.status?'GitHub said '+e.status:e.name||'unknown problem')+')',9000)}
-  finally{pb.disabled=false;pb.textContent=off?'Turn off concert day notifications':'Turn on concert day notifications';drawPush()}
+  finally{pb.disabled=false;pb.textContent=off?'Turn off notifications on this phone':'Turn on notifications on this phone';drawPush()}
 });
 $('share').addEventListener('click',async()=>{
   const url=location.origin+location.pathname+'#key='+encodeURIComponent(token);
@@ -2284,7 +2365,7 @@ $('backup').addEventListener('click',()=>{
 });
 $('signout').addEventListener('click',e=>{
   const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove the key and gigs from this device';return}
-  b.dataset.sure='';b.textContent='Disconnect this device';if(canPush){const tk=token;curSub().then(s=>s&&savePush(null,s.endpoint,tk).catch(()=>{}).then(()=>s.unsubscribe())).catch(()=>{})}ls.del('cl.push');pb.hidden=true;ls.del('cl.key');ls.del('cl.data');ls.del('cl.img');ls.del('cl.vimg');ls.del('cl.radar');radar=null;radarAt=0;ls.del('cl.sets');sets=null;setsAt=0;ls.del('cl.gt');ls.del('cl.gok');gTok=null;try{caches.delete('cl-media')}catch(e){}ls.del('cl.sp');ls.del('cl.taste');ls.del('cl.listens');listens=null;taste=null;tasteAt=0;imgs={};token='';recs=[];sha=null;askKey=false;closeForm();build();render();
+  b.dataset.sure='';b.textContent='Disconnect this device';if(canPush){const tk=token;curSub().then(s=>s&&savePush(null,s.endpoint,tk).catch(()=>{}).then(()=>s.unsubscribe())).catch(()=>{})}ls.del('cl.push');pb.hidden=true;ls.del('cl.key');ls.del('cl.data');ls.del('cl.img');ls.del('cl.vimg');ls.del('cl.radar');radar=null;radarAt=0;ls.del('cl.sets');sets=null;setsAt=0;ls.del('cl.gt');ls.del('cl.gok');gTok=null;try{caches.delete('cl-media')}catch(e){}ls.del('cl.sp');ls.del('cl.taste');ls.del('cl.top');top_=null;topAt=0;ls.del('cl.listens');listens=null;taste=null;tasteAt=0;imgs={};token='';recs=[];sha=null;askKey=false;closeForm();build();render();
 });
 
 /* ---------- appearance: dark unless this device has chosen light. The choice is kept on this device ---------- */
