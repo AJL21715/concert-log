@@ -513,6 +513,20 @@ span.nv{visibility:hidden}
 .chips:empty{display:none}
 .chips button{min-height:36px;padding:0 10px 0 14px;border:0;font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px;background:var(--tile);color:var(--text)}
 .chips button::after{content:"\00d7";font-size:18px;line-height:1;color:var(--mute)}
+.find{border:1px solid var(--line);border-radius:12px;background:var(--surface);height:158px;display:flex;flex-direction:column;overflow:hidden}
+.find[hidden]{display:none}
+.find h3{font-size:13px;line-height:20px;font-weight:500;color:var(--soft);margin:0;padding:8px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex:none}
+.find .in{overflow-y:auto;flex:1;overscroll-behavior:contain}
+.find .in p{margin:0;padding:8px 14px 2px;font-size:12px;color:var(--mute)}
+.find button{display:block;width:100%;min-height:48px;padding:6px 14px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:var(--text);text-align:left;font:500 14px/1.35 Inter,system-ui,sans-serif;cursor:pointer}
+.find button small{display:block;font-size:12.5px;font-weight:400;color:var(--soft)}
+.find button[aria-pressed=true]{background:var(--edge)}
+.find.off{height:auto}
+.find.off p{margin:0;padding:10px 14px;font-size:13px;line-height:18px;color:var(--soft)}
+.find .spin{width:16px;height:16px;border:2px solid var(--edge);border-top-color:var(--text);border-radius:50%;animation:fspin .9s linear infinite}
+.find .mid{height:100%;display:grid;place-items:center}
+.find .mid .spin{width:24px;height:24px}
+@keyframes fspin{to{transform:rotate(1turn)}}
 .hist{font-size:13.5px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:6px}
 .hist b{font-size:14px;font-weight:600}
 .hist ul{margin:0;padding-left:1.1em;color:var(--mute);display:grid;gap:2px}
@@ -583,6 +597,7 @@ footer>button:hover{background:none;color:var(--text)}
         <ul id="opts" class="opts" role="listbox" hidden></ul>
       </div>
       <div class="hist" id="hist" hidden></div>
+      <div class="find" id="find" role="group" aria-label="Select a gig" hidden></div>
       <div id="gigFields">
         <div class="row">
           <div class="field" id="exactF"><label for="date">Date</label><input id="date" type="date"></div>
@@ -1994,7 +2009,7 @@ function render(){
   $('nSeen').textContent=M.seen.length;$('nArt').textContent=[...M.A.values()].filter(a=>a.seen).length;$('nWish').textContent=M.wishes.length;
   $('addBtn').textContent=v==='bucket'?'Add to list':'Add a gig';
   if(v!=='gig'&&!inSet)back=location.hash||'#gigs';
-  if((v==='gig'||v==='recap'||inSet)&&lastView!==v)window.scrollTo(0,0);
+  if((v==='gig'||v==='recap'||inSet)&&lastView&&lastView!==v)window.scrollTo(0,0);
   $('settings').hidden=!inSet;list.hidden=inSet;if(inSet)drawSettings();
   const entered=v!==lastView;
   $('vbar').hidden=v!=='venues'||first||!M.V.size;list.classList.toggle('anim',entered);lastView=v;
@@ -2160,7 +2175,7 @@ const artistList=(q,skip)=>({exact:M.A.has(q),skip,list:[...M.A.values()].filter
   .map(a=>({v:a.name,sub:a.seen?'Seen: '+plural(a.seen,'time'):''}))});
 let cityAuto='';const unfill=()=>{if(cityAuto&&city.value===cityAuto)city.value='';cityAuto=''};
 const dz={find:spArtists,cache:spCache,pic,min:2,delay:250,ok:()=>!!spGet()},ph={find:photon,cache:phCache,pic:vpic,fill:fillVpics,sq:true,min:3,delay:400,ok:()=>Date.now()>phRest,prep:venueFound};
-const hideA=combo(artist,$('opts'),'artist',q=>artistList(q),v=>{artist.value=v;hint();(f.kind.value==='wish'?notes:unsure.checked?ayear:date).focus()},false,dz);
+const hideA=combo(artist,$('opts'),'artist',q=>artistList(q),v=>{artist.value=v;hint();findSoon();(f.kind.value==='wish'?notes:unsure.checked?ayear:date).focus()},false,dz);
 const hideS=combo(sup,$('supOpts'),'artist',q=>artistList(q,new Set([key(artist.value),...sups.map(key)])),v=>{addSup(v);sup.value='';sup.focus()},true,dz);
 const hideV=combo(venue,$('venOpts'),'venue',q=>({exact:M.V.has(q),list:[...M.V.values()].filter(v=>!q||v.k.includes(q)||key(v.city).includes(q)).sort((a,b)=>(b.k.startsWith(q)-a.k.startsWith(q))||b.n-a.n||a.name.localeCompare(b.name))
   .map(vRow)}),v=>{venue.value=v;const k=M.V.get(key(v)),c=k&&k.city||vTown.get(key(v))||'';if(c){city.value=c;cityAuto=c}else unfill();(c?sup:city).focus()},false,ph);
@@ -2199,11 +2214,90 @@ function hint(){
   $('hint').textContent=s;h.innerHTML=html;h.hidden=!html;
 }
 
+/* ---------- select a gig: the act's dates, listed under its name while a gig is being added ----------
+   What is already known shows at once. The rest is looked up by a job on GitHub (find.yml), which leaves its answer in
+   find/<act>.json. This phone only asks now and then whether that is there. Nothing here is waited for, nothing changes
+   a field unless a gig is tapped, and it all stops when the gig is saved, the form is closed or the act changes.
+   It is only a help: if it cannot be done one line says why, and any fault in it is kept in here, away from the form. */
+const FIND='https://api.github.com/repos/'+CFG.owner+'/'+CFG.repo+'/',FTRY=3000,FMAX=90000,FOLD=432e5;
+let fnd=null,fndT=0;
+const findName=k=>{let h=5381;for(const c of k)h=(h*33+c.codePointAt(0))>>>0;return (k.normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,50)||'act')+'-'+h.toString(36)};
+function findStop(){try{clearTimeout(fndT);const me=fnd;fnd=null;const b=$('find');b.hidden=true;b.innerHTML='';if(me){clearTimeout(me.t);me.ac.abort()}}catch(e){}}
+/* a fault in the finder itself: it stops, and says so */
+function findOops(){findStop();try{if(!findOn())return;const b=$('find');b.className='find off';b.innerHTML='<p role="status">Gigs can\u2019t be looked up right now because something went wrong. You can still enter it yourself.</p>';b.hidden=false}catch(e){}}
+const findWhy=e=>navigator.onLine===false?'you are offline':e&&(e.status===401||e.status===403&&!e.busy)?'GitHub did not accept this phone\u2019s access key':e&&e.status===429||e&&e.busy?'GitHub is limiting requests for now':e&&(e.late||e.name==='AbortError')?'the search took too long':e&&e.bad?'Ents24 could not be read':e&&e.status?'GitHub is having a problem':e&&e.name==='TypeError'?'GitHub could not be reached':'something went wrong';
+const findOn=()=>!f.hidden&&fMode!=='edit'&&f.kind.value==='gig'&&!unsure.checked;
+/* an act has been picked, or typed and left. A moment is given first, as a tap on the list of names comes just after leaving the box */
+function findSoon(){try{findNext()}catch(e){findOops()}}
+function findNext(){
+  clearTimeout(fndT);const k=key(artist.value);
+  if(!k||!findOn())return findStop();
+  if(fnd&&fnd.k===k)return;
+  findStop();fndT=setTimeout(()=>{if(findOn()&&key(artist.value)===k)findGo(k,artist.value.trim().replace(/\s+/g,' ')).catch(findOops)},400);
+}
+async function findGo(k,name){
+  const me=fnd={k,ac:new AbortController(),t:0,up:[],past:[],busy:!!token&&navigator.onLine!==false,pick:'',why:''},live=()=>fnd===me;
+  const near=radar&&Array.isArray(radar.acts)?radar.acts.find(a=>a&&key(a.name)===k):null;if(near)findTake(me,near.dates,[]);
+  if(!me.busy)me.why=token?findWhy():'this device is not connected to GitHub';
+  findDraw();if(!me.busy)return;
+  const file=findName(k),ask=uid(),till=Date.now()+FMAX;
+  const http=(path,method,body)=>{const t=setTimeout(()=>me.ac.abort(),FMAX);return fetch(FIND+path,{method,cache:'no-store',signal:me.ac.signal,headers:{Authorization:'Bearer '+token,Accept:body?'application/vnd.github+json':'application/vnd.github.raw+json'},body:body&&JSON.stringify(body)}).finally(()=>clearTimeout(t))};
+  const get=async()=>{const r=await http('contents/find/'+file+'.json','GET');if(r.status===404)return null;if(!r.ok)throw fail(r.status);return r.json()};
+  const wait=ms=>new Promise(ok=>{me.t=setTimeout(ok,ms)});
+  try{
+    let d=await get();if(!live())return;
+    if(d){findTake(me,d.up,d.past);findDraw()}
+    if(!d||!(Date.now()-Date.parse(d.at)<FOLD)){
+      const r=await http('dispatches','POST',{event_type:'find',client_payload:{name:name.slice(0,120),file,ask}});if(!r.ok)throw Object.assign(fail(r.status),{busy:r.headers.get('x-ratelimit-remaining')==='0'});let got=false;
+      for(let first=true;live()&&Date.now()<till;first=false){
+        await wait(first?8000:FTRY);if(!live())return;
+        if(document.hidden)continue;
+        d=await get();if(!live())return;
+        if(d&&d.ask===ask){got=true;findTake(me,d.up,d.past);if(d.bad)throw {bad:true};break}
+      }
+      if(!got)throw {late:true};
+    }
+  }catch(e){if(live())me.why=findWhy(e)}
+  if(live()){me.busy=false;findDraw()}
+}
+function findTake(me,up,past){
+  const ok=(a,was)=>(Array.isArray(a)?a:[]).filter(d=>d&&typeof d==='object'&&okDate(d.d)&&(was?d.d<today():(okDate(d.e)?d.e:d.d)>=today()));
+  if(up)me.up=ok(up);if(past&&past.length)me.past=ok(past,true);
+}
+function findDraw(){
+  const b=$('find'),me=fnd;if(!me)return;
+  const n=me.up.length+me.past.length,show=n>0||me.busy||!!me.why,at=document.activeElement,low=at&&f.contains(at)&&(b.compareDocumentPosition(at)&4)?at:null,y=low?low.getBoundingClientRect().top:0,sc=b.querySelector('.in'),top=sc?sc.scrollTop:0;
+  const day=s=>new Date(s+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+  const have=d=>gigs.some(g=>!g.wish&&!g.approx&&g.date===d.d&&key(g.artist)===me.k);
+  const row=(d,t,i)=>{const id=d.d+'|'+(d.v||'');return `<button type="button" data-f="${t+i}" aria-pressed="${me.pick===id}">${esc(day(d.d))}${okDate(d.e)&&d.e>d.d?' to '+esc(day(d.e)):''}${have(d)?' · Already added':d.sold?' · Sold out':''}<small>${esc([d.fest&&d.bill,place({venue:d.v,city:d.t})].filter(Boolean).join(' · '))}</small></button>`};
+  b.classList.toggle('off',!n&&!me.busy);
+  b.innerHTML=show&&!n&&!me.busy?`<p role="status">Gigs can\u2019t be looked up right now because ${esc(me.why)}. You can still enter it yourself.</p>`:show?`<h3><span>Select a gig</span>${me.busy&&n?'<i class="spin" role="status" aria-label="Looking for more"></i>':''}</h3><div class="in">${n?me.up.map((d,i)=>row(d,'u',i)).join('')+(me.past.length?'<p>Been and gone</p>'+me.past.map((d,i)=>row(d,'p',i)).join(''):''):'<div class="mid"><i class="spin" role="status" aria-label="Looking for gigs"></i></div>'}</div>`:'';
+  b.hidden=!show;const s2=b.querySelector('.in');if(s2)s2.scrollTop=top;
+  /* the field being typed in stays where it is on the screen */
+  if(low){const by=low.getBoundingClientRect().top-y;if(by)window.scrollBy(0,by)}
+}
+/* a place already in the log keeps the name it has there, so it is counted as the same place */
+function findVenue(d){
+  const v=String(d.v||'').trim(),c=String(d.t||'').trim();if(!v)return {v:'',c};
+  const bareV=(n,t)=>vnorm(n,t).replace(/ arena$/,''),mine=[...M.V.values()].find(x=>key(x.city)===key(c)&&bareV(x.name,x.city)===bareV(v,c));
+  if(mine)return {v:mine.name,c:mine.city||c};
+  const p=venueFound([{name:v,city:c,country:'',at:d.lat!=null&&d.lon!=null&&isFinite(d.lat)&&isFinite(d.lon)?{lat:+d.lat,lon:+d.lon}:null}])[0];
+  return p?{v:p.name,c:c||p.town}:{v:M.V.has(key(v))&&c?v+' '+c:v,c};
+}
+$('find').addEventListener('click',e=>{try{findPick(e)}catch(x){findOops()}});
+function findPick(e){
+  const b=e.target.closest('button');if(!b||!fnd)return;
+  const d=(b.dataset.f[0]==='u'?fnd.up:fnd.past)[+b.dataset.f.slice(1)];if(!d)return;
+  const p=findVenue(d);date.value=d.d;venue.value=p.v;city.value=p.c;cityAuto=p.c;fnd.pick=d.d+'|'+(d.v||'');findDraw();
+}
+artist.addEventListener('change',findSoon);
+artist.addEventListener('input',()=>{if(fnd&&fnd.k!==key(artist.value))findStop()});
+
 /* ---------- add and edit form ---------- */
 function syncKind(){
   const w=f.kind.value==='wish',u=unsure.checked;
   $('gigFields').hidden=w;$('exactF').hidden=u;$('timeF').hidden=u;$('monthF').hidden=!u;$('yearF').hidden=!u;
-  date.required=!w&&!u;ayear.required=!w&&u;save.textContent=w?'Save to bucket list':'Save gig';hint();
+  date.required=!w&&!u;ayear.required=!w&&u;save.textContent=w?'Save to bucket list':'Save gig';hint();findSoon();
 }
 function readDate(){
   if(!unsure.checked)return okDate(date.value)?{date:date.value,approx:'',time:okTime(time.value)?time.value:''}:null;
@@ -2213,7 +2307,7 @@ function readDate(){
   return {date:d,approx:m?'month':'year',time:''};
 }
 function openForm(mode,g){
-  f.reset();cityAuto='';editId=g?g.id:null;fMode=mode;sups=g&&!g.wish?[...g.support]:[];drawChips();
+  findStop();f.reset();cityAuto='';editId=g?g.id:null;fMode=mode;sups=g&&!g.wish?[...g.support]:[];drawChips();
   f.kind.value=mode==='book'?'gig':g?(g.wish?'wish':'gig'):mode==='wish'?'wish':'gig';
   if(g){
     artist.value=g.artist||'';notes.value=g.notes||'';
@@ -2222,9 +2316,9 @@ function openForm(mode,g){
   }
   $('fTitle').textContent=mode==='book'?'Booked it':mode==='edit'?'Edit entry':mode==='wish'?'Add to the bucket list':'Add a gig';
   del.hidden=mode!=='edit';del.textContent='Delete';del.dataset.sure='';
-  hideOpts();syncKind();f.hidden=false;$('addBtn').hidden=true;document.body.classList.add('adding');window.scrollTo(0,0);(mode==='book'?date:artist).focus({preventScroll:true});
+  hideOpts();f.hidden=false;syncKind();$('addBtn').hidden=true;document.body.classList.add('adding');window.scrollTo(0,0);(mode==='book'?date:artist).focus({preventScroll:true});
 }
-function closeForm(){f.hidden=true;$('addBtn').hidden=false;document.body.classList.remove('adding');editId=null;hideOpts()}
+function closeForm(){findStop();f.hidden=true;$('addBtn').hidden=false;document.body.classList.remove('adding');editId=null;hideOpts()}
 
 $('addBtn').addEventListener('click',()=>openForm(view()==='bucket'?'wish':'new'));
 $('cancel').addEventListener('click',closeForm);
@@ -2396,7 +2490,9 @@ function look(t,keep){
 look(ls.get('cl.theme'));
 document.querySelectorAll('[name=theme]').forEach(r=>r.addEventListener('change',()=>look(r.value,true)));
 
-if(location.hash&&location.hash!=='#gigs')history.replaceState(null,'',location.pathname+location.search+'#gigs');
+/* opening the app starts on Gigs. A refresh stays on the page it was on */
+let again0=false;try{again0=performance.getEntriesByType('navigation')[0].type==='reload'}catch(e){}
+if(!again0&&location.hash&&location.hash!=='#gigs')history.replaceState(null,'',location.pathname+location.search+'#gigs');
 window.addEventListener('hashchange',render);
 window.addEventListener('online',sync);
 const tick=()=>{if(stamp()!==M.n&&(today()!==M.t||M.up.some(g=>g.date===M.t&&!g.approx))){build();render()}};
