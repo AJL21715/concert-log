@@ -513,6 +513,12 @@ span.nv{visibility:hidden}
 .chips:empty{display:none}
 .chips button{min-height:36px;padding:0 10px 0 14px;border:0;font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px;background:var(--tile);color:var(--text)}
 .chips button::after{content:"\00d7";font-size:18px;line-height:1;color:var(--mute)}
+.rkt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;line-height:17px}
+.rkt th,.rkt td{text-align:left;padding:5px 6px 5px 0;border-bottom:1px solid var(--line);font-weight:500;vertical-align:top;overflow-wrap:anywhere}
+.rkt th:first-child{width:26px;color:var(--mute)}
+.rkt thead th{font-size:12px;color:var(--soft)}
+.rkf{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px;color:var(--soft);margin-top:4px}
+.rkf button{min-height:40px;border:0;background:none;color:var(--text);font:500 13px Inter,system-ui,sans-serif;padding:0 2px;cursor:pointer}
 .find{border:1px solid var(--line);border-radius:12px;background:var(--surface);height:158px;display:flex;flex-direction:column;overflow:hidden}
 .find[hidden]{display:none}
 .find h3{font-size:13px;line-height:20px;font-weight:500;color:var(--soft);margin:0;padding:8px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex:none}
@@ -634,7 +640,7 @@ footer>button:hover{background:none;color:var(--text)}
         <button type="button" id="notify" hidden>Turn on notifications on this phone</button>
         <div id="kinds"></div>
       </div>
-      <div class="sbox"><h3>Your most played list</h3><div id="topList"></div></div>
+      <div class="sbox"><h3>Your most played</h3><div id="topList"></div></div>
       <div class="sbox" id="nopeBox" hidden><h3>Not for me</h3><p>These stay off your For you page and send no tour alerts.</p><div id="nopes"></div></div>
       <div class="sbox"><h3 id="lookL">Appearance</h3>
         <div class="seg" role="radiogroup" aria-labelledby="lookL">
@@ -1624,7 +1630,7 @@ async function pullTaste(){
     if(r.status===404)return;if(!r.ok)throw fail(r.status);
     const d=JSON.parse(await full(await r.json()));if(!d||!Array.isArray(d.artists))return;
     const txt=JSON.stringify(d);if(txt===JSON.stringify(taste))return;
-    taste=d;ls.set('cl.taste',txt);if(view()==='foryou')render();
+    taste=d;ls.set('cl.taste',txt);if(view()==='foryou'||view()==='settings')render();
   }catch(e){tasteAt=0}
 }
 async function saveTaste(force){
@@ -1646,7 +1652,7 @@ async function saveTaste(force){
     const sha=g.ok?(await g.json()).sha:undefined;
     const r=await fetch(TASTE,{method:'PUT',headers:h,body:JSON.stringify({message:'Update taste',content:enc(JSON.stringify(d,null,1)+'\n'),sha})});
     if(!r.ok)throw fail(r.status);
-    taste=d;ls.set('cl.taste',JSON.stringify(d));if(view()==='foryou')render();
+    taste=d;ls.set('cl.taste',JSON.stringify(d));if(view()==='foryou'||view()==='settings')render();
     try{await saveWeek(by,h)}catch(e){}
   }catch(e){if(view()==='foryou')render()}
   finally{tasteBusy=false}
@@ -1683,16 +1689,7 @@ const KINDS=[['day','Concert day','At 8am on the day of a gig'],['news','Gig upd
 const alertsOn=()=>{const a=setRec().alerts;return a&&typeof a==='object'?a:{}};
 const nopes=()=>{const n=setRec().nope;return Array.isArray(n)?n.filter(x=>typeof x==='string'&&x.trim()):[]};
 const isNope=k=>nopes().some(n=>key(n)===k);
-let top_=null,topAt=0;try{top_=JSON.parse(ls.get('cl.top')||'null')}catch(e){top_=null}
-async function pullTop(){
-  if(!token||Date.now()-topAt<36e5)return;topAt=Date.now();
-  try{
-    const r=await fetch(TASTE.replace('taste.json','top.json'),{cache:'no-store',headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json'}});
-    if(r.status===404)return;if(!r.ok)throw fail(r.status);
-    const d=JSON.parse(await full(await r.json()));if(!d||!Array.isArray(d.artists))return;
-    top_=d;ls.set('cl.top',JSON.stringify(d));if(view()==='settings')drawSettings();
-  }catch(e){topAt=0}
-}
+let rkAll=false;
 function drawSettings(){
   $('setBack').href=back==='#settings'?'#gigs':back;
   const a=alertsOn(),on=!!pb.dataset.on;
@@ -1700,12 +1697,13 @@ function drawSettings(){
   const el=document.activeElement,had=el&&el.dataset?el.dataset.kind:'';
   $('kinds').innerHTML=KINDS.map(([k,t,d])=>`<label class="check"><input type="checkbox" role="switch" data-kind="${k}"${a[k]===false?'':' checked'}><span>${t}<small>${d}${(k==='top'||k==='might')&&!taste?'. Needs Spotify, so nothing is sent until it is connected':''}</small></span></label>`).join('');
   if(had)for(const i of $('kinds').querySelectorAll('input'))if(i.dataset.kind===had)i.focus();
-  const l=top_&&Array.isArray(top_.artists)?top_.artists.filter(x=>x&&typeof x.n==='string'):[];
-  $('topList').innerHTML=l.length?`<p>Your top 20 of the last year and top 10 of the last month on Spotify. Made ${okDay(top_.made)?esc(dlong(top_.made)):'lately'}, and made again every four weeks.</p><details><summary>Show the ${plural(l.length,'artist')}</summary><ol>${l.map(x=>`<li>${esc(x.n)} <small>${[+x.year?'#'+(+x.year)+' this year':'',+x.month?'#'+(+x.month)+' this month':''].filter(Boolean).join(' · ')}</small></li>`).join('')}</ol></details>`
-    :`<p>${taste?'Your list is on its way. It is made from your Spotify listening within a day.':'Connect Spotify on the For you page and the artists you play most are listed here.'}</p>`;
+  /* the two rankings side by side, from the latest listening saved */
+  const rk=f=>(taste&&Array.isArray(taste.artists)?taste.artists:[]).filter(x=>x&&typeof x.n==='string'&&Number.isInteger(x[f])&&x[f]>0&&x[f]<=(rkAll?20:10)).sort((x,y)=>x[f]-y[f]),r4=rk('s'),r6=rk('m'),rn=Math.max(r4.length,r6.length);
+  $('topList').innerHTML=rn?`<table class="rkt"><thead><tr><th scope="col" aria-label="Place"></th><th scope="col">Past 4 weeks</th><th scope="col">Past 6 months</th></tr></thead><tbody>${Array.from({length:rn},(_,i)=>`<tr><th scope="row">${i+1}</th><td>${r4[i]?esc(r4[i].n):''}</td><td>${r6[i]?esc(r6[i].n):''}</td></tr>`).join('')}</tbody></table><div class="rkf"><span>${okDay(taste.made)?'Last updated '+esc(dlong(taste.made)):'From Spotify'}</span><button type="button" id="rkMore">${rkAll?'Show top 10':'Show top 20'}</button></div>`
+    :`<p>${taste?'Your rankings are on their way.':'Connect Spotify on the For you page and the artists you play most are listed here.'}</p>`;
+  if($('rkMore'))$('rkMore').addEventListener('click',()=>{rkAll=!rkAll;drawSettings();$('rkMore').focus({preventScroll:true})});
   const n=nopes();$('nopeBox').hidden=!n.length;
   $('nopes').innerHTML=n.map(x=>`<div class="nrow"><span>${esc(x)}</span><button type="button" data-yep="${esc(x)}">Show again</button></div>`).join('');
-  pullTop();
 }
 $('settings').addEventListener('change',e=>{const k=e.target.dataset.kind;if(!k)return;upsert('settings',{alerts:{...alertsOn(),[k]:e.target.checked}});commit()});
 $('settings').addEventListener('click',e=>{const b=e.target.closest('[data-yep]');if(!b)return;upsert('settings',{nope:nopes().filter(n=>n!==b.dataset.yep)});commit();toast(b.dataset.yep+' can be suggested again, from the next weekly update')});
