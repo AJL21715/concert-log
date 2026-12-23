@@ -546,6 +546,8 @@ footer>span{min-height:28px;display:flex;align-items:center}
 footer>button{border:0;border-radius:4px;min-height:36px;padding:0;font-size:13px;line-height:1.3;font-weight:500;color:var(--soft);text-decoration:underline;text-underline-offset:3px;text-align:left}
 footer>button:hover{background:none;color:var(--text)}
 #toast{color:var(--ink);position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(var(--nav) + 16px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);background:var(--btn);font-size:14px;font-weight:600;padding:12px 18px;border-radius:999px;text-align:center;box-shadow:0 10px 28px var(--shadow)}
+#toast.un:not([hidden]){display:flex;align-items:center;gap:6px;width:max-content;padding:4px 6px 4px 18px;text-align:left;overflow-wrap:anywhere}
+#toast button{flex:none;min-height:44px;padding:0 14px;border:0;background:none;color:inherit;font:700 14px/1 Inter,system-ui,sans-serif;text-decoration:underline;text-underline-offset:3px}
 @media(max-width:400px){.tabs a{font-size:10.5px;letter-spacing:-.01em}.rp{width:58px;height:58px}.rc,.rc:hover{gap:10px}}
 @media(max-width:600px){.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));}
 .bar{margin-top:0}
@@ -764,10 +766,16 @@ function upsert(id,d){
   if(i>=0)recs[i]=r;else recs.push(r);
 }
 function remove(id){const i=recs.findIndex(r=>r.id===id);if(i>=0)recs[i]={id,deleted:true,updated:now()}}
+/* takes a gig or a bucket list act off, and offers it back for a few seconds. It is put back exactly as it was */
+function removeUndo(id,msg){
+  const old=recs.find(x=>x.id===id);if(!old||old.deleted)return;
+  remove(id);commit();
+  toast(msg,8000,()=>{const i=recs.findIndex(x=>x.id===id),r={...old,updated:now()};if(i>=0){if(!recs[i].deleted)return;recs[i]=r}else recs.push(r);commit();toast(old.artist+' is back')});
+}
 function commit(){recs.sort((x,y)=>x.id<y.id?-1:1);keep(JSON.stringify(recs));build();render();saveImgs();sync();artLater()}
 
 /* ---------- derived view of the data ---------- */
-let editId=null,fMode='new',toastT=0,askKey=false,sups=[],vq='',vdesc=true,vopen=null,aopen=null,lastView=null,back='#gigs',pic0=null,picN=0,picFor=null,sty=null,homeEdit=false;
+let editId=null,formY=0,fMode='new',toastT=0,askKey=false,sups=[],vq='',vdesc=true,vopen=null,aopen=null,lastView=null,back='#gigs',pic0=null,picN=0,picFor=null,sty=null,homeEdit=false;
 let M={t:today(),n:stamp(),A:new Map(),V:new Map(),dated:[],up:[],seen:[],wishes:[]};
 const place=g=>{const v=String(g.venue||'').trim(),c=String(g.city||'').trim();return v&&c&&!key(v).includes(key(c))?v+', '+c:v||c};
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
@@ -1102,11 +1110,14 @@ function picks(){
   if(!radar||!Array.isArray(radar.acts))return [];
   const home=homeRec(),out=[];
   radar.acts.forEach((a,i)=>{
-    /* Acts you have seen always show. Ones booked but not seen yet are left out, and so are the ones that are not for you.
+    /* Acts you have seen always show, apart from a tour you are already booked for. Ones booked but not seen yet are left out,
+       and so are the ones that are not for you.
        Ones on the bucket list stay with a mark */
     const la=a&&typeof a.name==='string'?M.A.get(key(a.name)):null;
     if(!a||typeof a.name!=='string'||!a.name.trim()||(la&&la.all.length&&!la.seen)||isNope(key(a.name)))return;
-    const ds=(Array.isArray(a.dates)?a.dates:[]).filter(d=>d&&okDay(d.d)&&d.d>=M.t).sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
+    /* dates within four months of a gig of theirs you are booked for count as the same tour. Later ones are a new tour */
+    const going=la?la.all.filter(x=>x.role==='head'&&at(x.g)>M.n).map(x=>Date.parse(x.g.date)):[],same=d=>going.some(t=>Math.abs(Date.parse(d.d)-t)<=120*864e5);
+    const ds=(Array.isArray(a.dates)?a.dates:[]).filter(d=>d&&okDay(d.d)&&d.d>=M.t&&!same(d)).sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
     if(!ds.length)return;
     const far=d=>home&&isFinite(d.lat)&&isFinite(d.lon)&&d.lat!==null?milesBetween(home,{lat:+d.lat,lon:+d.lon}):null;
     /* the date to lead with: one in the UK you have not booked, when there is one */
@@ -2046,7 +2057,10 @@ function render(){
   if(v==='recap'&&!first){if(entered)playYear(recapYear());else if(sty){storyRefresh();if(!pic0||pic0.y!==sty.y)makePic(sty.y,true)}}
 }
 function note(s){$('note').textContent=s;$('note').hidden=!s}
-function toast(s,ms){const t=$('toast');t.textContent=s;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},ms||3800)}
+/* `undo` adds a button that puts back what was just taken off */
+function toast(s,ms,undo){const t=$('toast');t.textContent=s;t.classList.toggle('un',!!undo);
+  if(undo){const b=document.createElement('button');b.type='button';b.textContent='Undo';b.onclick=()=>{t.hidden=true;undo()};t.append(b)}
+  t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{t.hidden=true},ms||3800)}
 function needKey(){askKey=true;render()}
 
 /* ---------- artist search: Deezer's public search, loaded as a script because it does not allow a plain request from a page ---------- */
@@ -2338,12 +2352,20 @@ function openForm(mode,g){
   }
   $('fTitle').textContent=mode==='book'?'Booked it':mode==='edit'?'Edit entry':mode==='wish'?'Add to the bucket list':'Add a gig';
   del.hidden=mode!=='edit';del.textContent='Delete';del.dataset.sure='';
+  formY=window.scrollY;
+  /* the form is a step in the phone's history, so the back button closes it and stays on the same page */
+  if(!(history.state&&history.state.form)){history.scrollRestoration='manual';history.pushState({form:1},'')}
   hideOpts();f.hidden=false;syncKind();$('addBtn').hidden=true;document.body.classList.add('adding');window.scrollTo(0,0);(mode==='book'?date:artist).focus({preventScroll:true});
 }
-function closeForm(){findStop();f.hidden=true;$('addBtn').hidden=false;document.body.classList.remove('adding');editId=null;hideOpts()}
+function closeForm(){
+  if(f.hidden)return;
+  findStop();f.hidden=true;$('addBtn').hidden=false;document.body.classList.remove('adding');editId=null;hideOpts();window.scrollTo(0,formY);
+  if(history.state&&history.state.form)history.back();
+}
+window.addEventListener('popstate',()=>{if(history.state&&history.state.form)return;closeForm();history.scrollRestoration='auto'});
 
 $('addBtn').addEventListener('click',()=>openForm(view()==='bucket'?'wish':'new'));
-$('cancel').addEventListener('click',closeForm);
+$('cancel').addEventListener('click',()=>closeForm());
 f.querySelectorAll('[name=kind]').forEach(r=>r.addEventListener('change',syncKind));
 unsure.addEventListener('change',()=>{syncKind();if(unsure.checked&&!ayear.value&&okDate(date.value)){ayear.value=date.value.slice(0,4);amonth.value=date.value.slice(5,7)}});
 artist.addEventListener('input',hint);
@@ -2384,7 +2406,7 @@ list.addEventListener('click',e=>{
   if(b.dataset.bucket){const n=b.dataset.bucket.trim().replace(/\s+/g,' '),a=M.A.get(key(n));if(a&&a.wish)return toast(a.name+' is already on your bucket list');
     upsert(uid(),{artist:n,wish:true,date:'',approx:'',time:'',venue:'',city:'',support:[],notes:'',fromBucket:false});commit();return toast(n+' is on your bucket list. Tour alerts are on for them now')}
   if(b.dataset.nope){const n=b.dataset.nope;if(!isNope(key(n)))upsert('settings',{nope:[...nopes(),n]});ropen=null;commit();return toast(n+' will not be suggested again. You can undo this in Settings',6000)}
-  if(b.dataset.unbucket){const w=gigs.find(x=>x.id===b.dataset.unbucket&&x.wish);if(!w)return;remove(w.id);commit();return toast(w.artist+' is off the bucket list')}
+  if(b.dataset.unbucket){const w=gigs.find(x=>x.id===b.dataset.unbucket&&x.wish);if(!w)return;return removeUndo(w.id,w.artist+' is off the bucket list')}
   const g=gigs.find(x=>x.id===(b.dataset.book||b.dataset.id));
   if(g)openForm(b.dataset.book?'book':'edit',g);
 });
@@ -2417,7 +2439,7 @@ f.addEventListener('submit',e=>{
 });
 del.addEventListener('click',()=>{
   if(!del.dataset.sure){del.dataset.sure='1';del.textContent='Tap again to delete';return}
-  if(!editId)return;remove(editId);closeForm();commit();toast('Deleted');
+  const id=editId,g=gigs.find(x=>x.id===id);if(!g)return;if(gigOpen())formY=0;closeForm();removeUndo(id,g.artist+' deleted');
 });
 
 /* ---------- connecting a device, backup ---------- */
@@ -2515,6 +2537,8 @@ document.querySelectorAll('[name=theme]').forEach(r=>r.addEventListener('change'
 /* opening the app starts on Gigs. A refresh stays on the page it was on */
 let again0=false;try{again0=performance.getEntriesByType('navigation')[0].type==='reload'}catch(e){}
 if(!again0&&location.hash&&location.hash!=='#gigs')history.replaceState(null,'',location.pathname+location.search+'#gigs');
+/* a refresh with the form or a photo open closes it, so its step in the history goes too */
+if(history.state&&(history.state.form||history.state.mv)){if(again0)history.back();else history.replaceState(null,'')}
 window.addEventListener('hashchange',render);
 window.addEventListener('online',sync);
 const tick=()=>{if(stamp()!==M.n&&(today()!==M.t||M.up.some(g=>g.date===M.t&&!g.approx))){build();render()}};
