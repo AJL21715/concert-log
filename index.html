@@ -723,8 +723,10 @@ async function sync(){
       const remote=await pull(),merged=merge(remote,recs),out=JSON.stringify(merged);
       if(out!==JSON.stringify(recs)){recs=merged;keep(out);build();render()}
       if(out===JSON.stringify(merge(remote,[])))break;
-      const r=await api('PUT',{message:'Update gigs',content:enc(JSON.stringify({version:1,gigs:merged},null,1)+'\n'),sha});
-      if(r.ok){sha=(await r.json()).content.sha;break}
+      /* a gig that is new, or has a new artist or date, is named in the message: that starts the setlist job straight away */
+      const had=new Map(remote.filter(Boolean).map(g=>[g.id,g])),fresh=merged.filter(g=>g.artist&&okDate(g.date)&&!g.deleted&&!g.approx&&!(had.has(g.id)&&had.get(g.id).artist===g.artist&&had.get(g.id).date===g.date)).map(g=>g.id);
+      const r=await api('PUT',{message:fresh.length?'Update gigs: new gig':'Update gigs',content:enc(JSON.stringify({version:1,gigs:merged},null,1)+'\n'),sha});
+      if(r.ok){sha=(await r.json()).content.sha;if(fresh.length)setsLook(fresh);break}
       if((r.status!==409&&r.status!==422)||i>=3)throw fail(r.status);
     }
     const d=new Date();$('status').textContent='Saved to GitHub at '+pad(d.getHours())+':'+pad(d.getMinutes());note('');
@@ -1118,13 +1120,27 @@ async function pullSets(){
     sets=d;ls.set('cl.sets',txt);if(view()==='gig')render();
   }catch(e){setsAt=0}
 }
-/* the setlist part of a gig's page. Only what the job saved for this gig, as it is now: a changed date or act waits for the next morning */
+/* After a gig is added its setlist is being looked up: ask for it every 20 seconds until it is there, for five minutes */
+const setsFor=new Map();let setsT=0;
+const setsGot=id=>{const g=gigs.find(x=>x.id===id),e=sets&&sets.gigs&&sets.gigs[id];return !g||!!(e&&e.artist===g.artist&&e.date===g.date)};
+function setsLook(ids){
+  for(const id of ids)setsFor.set(id,Date.now()+3e5);
+  if(view()==='gig')render();
+  if(!setsT)setsT=setTimeout(setsTick,30000);
+}
+async function setsTick(){
+  setsAt=0;await pullSets();setsT=0;let over=false;
+  for(const [id,till] of setsFor)if(setsGot(id)||Date.now()>till){setsFor.delete(id);over=true}
+  if(over&&view()==='gig')render();
+  if(setsFor.size)setsT=setTimeout(setsTick,20000);
+}
+/* the setlist part of a gig's page. Only what the job saved for this gig, as it is now: a changed date or act is looked up again */
 function setlist(g){
-  if(g.approx||!sets||!sets.gigs)return '';
-  const up=at(g)>M.n,e=sets.gigs[g.id],cur=e&&e.artist===g.artist&&e.date===g.date?e:null,s=cur&&cur.found;
+  const all=sets&&sets.gigs;if(g.approx||(!all&&!setsFor.has(g.id)))return '';
+  const up=at(g)>M.n,e=all&&all[g.id],cur=e&&e.artist===g.artist&&e.date===g.date?e:null,s=cur&&cur.found;
   const box=(sub,inner,foot)=>slCard(g,'Setlist',`<p class="sub">${sub}</p>${inner||''}${foot?`<p class="src">${foot}</p>`:''}`);
   const a=esc(g.artist);
-  if(!cur)return box('Setlists are looked up each morning, so this one will show after the next check.');
+  if(!cur)return box(setsFor.has(g.id)?'Looking for the setlist. It shows here by itself, usually within a couple of minutes.':'This one has not been looked up yet. It is checked every day.');
   if(cur.noact)return box(`setlist.fm has no page for ${a} yet, so there is no setlist to show. It is checked again ${up?'every morning':'each week'}.`);
   if(!s||!Array.isArray(s.sets)||!s.sets.length)return up
     ?box(`No setlist yet. setlist.fm has no show by ${a} from the last few months, so there is nothing to go on. This is checked every morning, and the setlist from the next shows will appear here once they start.`)
