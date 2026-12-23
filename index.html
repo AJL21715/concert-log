@@ -403,14 +403,9 @@ h2{font-size:17px;line-height:1.3;font-weight:600;margin:0}
 button.bx:hover{background:var(--c)}
 .bx :focus-visible,.bx:focus-visible{outline-offset:3px}
 .bx strong{font-family:var(--head);font-size:17px;line-height:1.2;font-weight:700;overflow-wrap:anywhere}
-.bt{font-size:12.5px;line-height:17px;font-weight:500;overflow-wrap:anywhere}
-.bb{margin-top:auto;padding-top:12px;display:grid;gap:1px;font-size:12px;line-height:16px;font-weight:500;color:var(--psoft)}
-.bb b{font:800 24px/26px var(--head);color:var(--pink)}
-.bb b small{font:500 12.5px Inter,system-ui,sans-serif;margin-left:5px}
 .bm{margin-top:6px;font-size:12px;line-height:16px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .bx.todo,button.bx.todo:hover{background:none}
 .bx.todo{border:2px dashed var(--edge);color:var(--text)}
-.todo .bb{color:var(--mute)}
 .bx.ab,button.bx.ab:hover{background:var(--surface)}
 .bx.ab{padding:0;gap:0;color:var(--text);box-shadow:var(--cardsh);overflow:hidden}
 .art{position:relative;flex:none;display:grid;place-items:center;width:100%;aspect-ratio:1;background:var(--c);color:var(--pink);font:800 38px/1 var(--head)}
@@ -1959,7 +1954,7 @@ ${home&&!homeEdit?`<p class="src">Miles are measured from ${esc(home.name)}. <bu
   foryou(){
     const note=spNote(),none=(h,p)=>`<div class="empty"><h2>${h}</h2><p style="margin:0">${p}</p></div>${note}`;
     if(!radar)return none('Nothing to suggest yet','Once a week the acts in your log are used to find similar acts that are on tour. The first list is on its way.');
-    const all=picks(),home=homeRec(),lim=+radar.near||30,byDay=(x,y)=>x.lead.d<y.lead.d?-1:x.lead.d>y.lead.d?1:x.i-y.i;
+    const all=picks(),home=homeRec(),lim=+radar.near||30;
     if(!all.length)return none('No suggestions this week','None of the acts similar to yours have dates listed right now. The list is worked out again every week.');
     /* For you: the weekly order, by how much you are likely to like them. You might like: similar to yours
        and not seen, whether new to you or played a little, best match first. Seen before: only those, nearest first. Based on your Spotify: only what comes from your listening.
@@ -2057,7 +2052,7 @@ function needKey(){askKey=true;render()}
 /* ---------- artist search: Deezer's public search, loaded as a script because it does not allow a plain request from a page ---------- */
 let imgs={};const spPics={},spCache=new Map();
 /* pictures checked by hand, for acts the search gets wrong: another act with the same name, or one with no photo of its own, where a record sleeve stands in. An empty entry means no picture, so the initials show */
-const DZ='https://cdn-images.dzcdn.net/images/',BLANK='d41d8cd98f00b204e9800998ecf8427e';
+const DZ='https://cdn-images.dzcdn.net/images/';
 const PIN=new Map([['cruz','cover/961e90c90d9247296e575ce004355db1'],['cruz beckham & the breakers','artist/45b519eb098c4374ae3cbaf2d033d39e'],['overgrown','cover/91246c2cd62d8ad953e3f25c520cc61f'],['light house',''],['stepout','']]);
 const img=k=>PIN.has(k)?(PIN.get(k)?DZ+PIN.get(k)+'/250x250-000000-80-0-0.jpg':''):imgs[k]||spPics[k];
 try{imgs=JSON.parse(ls.get('cl.img')||'{}')||{}}catch(e){imgs={}}
