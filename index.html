@@ -1636,7 +1636,7 @@ async function pullTaste(){
 }
 async function saveTaste(force){
   if(!token||!spListen()||tasteBusy)return;
-  if(!force&&((taste&&taste.made===today())||Date.now()-tasteTry<36e5))return;
+  if(!force&&((taste&&taste.made===today()&&taste.at)||Date.now()-tasteTry<36e5))return;
   tasteBusy=true;tasteTry=Date.now();
   try{
     const by=new Map(),one=a=>{const k=key(a.name);if(!by.has(k)){const im=Array.isArray(a.images)?a.images:[],pic=im.find(i=>i&&+i.width<=360)||im[im.length-1];by.set(k,{n:String(a.name).trim(),img:okUrl(pic&&pic.url),s:0,m:0,l:0,r:0})}return by.get(k)};
@@ -1647,7 +1647,7 @@ async function saveTaste(force){
     const rp=await sp('/me/player/recently-played?limit=50');
     for(const it of rp&&Array.isArray(rp.items)?rp.items:[]){const a=it&&it.track&&Array.isArray(it.track.artists)&&it.track.artists[0];if(a&&typeof a.name==='string'&&a.name.trim())one(a).r++}
     if(!by.size)return;
-    const at=+(spGet()||{}).at||Date.now(),d={version:1,made:today(),until:new Date(at+SP_DAYS*864e5).toISOString().slice(0,10),artists:[...by.values()].map(a=>{const o={n:a.n};for(const f of ['img','s','m','l','r'])if(a[f])o[f]=a[f];return o})};
+    const at=+(spGet()||{}).at||Date.now(),d={version:1,made:today(),at:new Date().toISOString(),until:new Date(at+SP_DAYS*864e5).toISOString().slice(0,10),artists:[...by.values()].map(a=>{const o={n:a.n};for(const f of ['img','s','m','l','r'])if(a[f])o[f]=a[f];return o})};
     const h={Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json'};
     const g=await fetch(TASTE,{cache:'no-store',headers:h});if(!g.ok&&g.status!==404)throw fail(g.status);
     const sha=g.ok?(await g.json()).sha:undefined;
@@ -1711,6 +1711,8 @@ function myFacts(){
   const tour=radar&&Array.isArray(radar.acts)?m.slice(0,20).filter(x=>radar.acts.some(a=>a&&key(a.name)===key(x.n)&&Array.isArray(a.dates)&&a.dates.some(d=>d&&d.d>=today()))).length:0;if(tour>1)out.push(`<b>${tour} of your top 20</b> have tour dates coming up.`);
   return out;
 }
+/* the time of the last update on this phone's clock, once one has been saved with it */
+const tasteTime=()=>{const d=new Date(typeof taste.at==='string'?taste.at:NaN);return isNaN(d)?'':', '+pad(d.getHours())+':'+pad(d.getMinutes())};
 function myFact(){try{const f=myFacts();if(!f.length)return '';if(factNew||factAt>=f.length){let n;do n=Math.floor(Math.random()*f.length);while(f.length>1&&n===factAt);factAt=n;factNew=false}return `<p class="fact">${f[factAt]}</p>`}catch(e){return ''}}
 function drawSettings(){
   if(lastView!=='settings')factNew=true;
@@ -1722,7 +1724,7 @@ function drawSettings(){
   if(had)for(const i of $('kinds').querySelectorAll('input'))if(i.dataset.kind===had)i.focus();
   /* the two rankings side by side, from the latest listening saved */
   const rk=f=>(taste&&Array.isArray(taste.artists)?taste.artists:[]).filter(x=>x&&typeof x.n==='string'&&Number.isInteger(x[f])&&x[f]>0&&x[f]<=(rkAll?20:10)).sort((x,y)=>x[f]-y[f]),r4=rk('s'),r6=rk('m'),rn=Math.max(r4.length,r6.length);
-  $('topList').innerHTML=rn?myFact()+`<table class="rkt"><thead><tr><th scope="col" aria-label="Place"></th><th scope="col">Past 4 weeks</th><th scope="col">Past 6 months</th></tr></thead><tbody>${Array.from({length:rn},(_,i)=>`<tr><th scope="row">${i+1}</th><td>${r4[i]?esc(r4[i].n):''}</td><td>${r6[i]?esc(r6[i].n):''}</td></tr>`).join('')}</tbody></table><div class="rkf"><span>${okDay(taste.made)?'Last updated '+esc(dlong(taste.made)):'From Spotify'}</span><button type="button" id="rkMore">${rkAll?'Show top 10':'Show top 20'}</button></div>`
+  $('topList').innerHTML=rn?myFact()+`<table class="rkt"><thead><tr><th scope="col" aria-label="Place"></th><th scope="col">Past 4 weeks</th><th scope="col">Past 6 months</th></tr></thead><tbody>${Array.from({length:rn},(_,i)=>`<tr><th scope="row">${i+1}</th><td>${r4[i]?esc(r4[i].n):''}</td><td>${r6[i]?esc(r6[i].n):''}</td></tr>`).join('')}</tbody></table><div class="rkf"><span>${okDay(taste.made)?'Last updated '+esc(dlong(taste.made)+tasteTime()):'From Spotify'}</span><button type="button" id="rkMore">${rkAll?'Show top 10':'Show top 20'}</button></div>`
     :`<p>${taste?'Your rankings are on their way.':'Connect Spotify on the For you page and the artists you play most are listed here.'}</p>`;
   if($('rkMore'))$('rkMore').addEventListener('click',()=>{rkAll=!rkAll;drawSettings();$('rkMore').focus({preventScroll:true})});
   const n=nopes();$('nopeBox').hidden=!n.length;
