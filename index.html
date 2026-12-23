@@ -517,6 +517,7 @@ span.nv{visibility:hidden}
 .rkt th,.rkt td{text-align:left;padding:5px 6px 5px 0;border-bottom:1px solid var(--line);font-weight:500;vertical-align:top;overflow-wrap:anywhere}
 .rkt th:first-child{width:26px;color:var(--mute)}
 .rkt thead th{font-size:12px;color:var(--soft)}
+#topList .fact{margin:0 0 8px;padding:9px 12px;border-radius:10px;background:var(--edge);font-size:13px;line-height:18px;color:var(--text)}
 .rkf{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px;color:var(--soft);margin-top:4px}
 .rkf button{min-height:40px;border:0;background:none;color:var(--text);font:500 13px Inter,system-ui,sans-serif;padding:0 2px;cursor:pointer}
 .find{border:1px solid var(--line);border-radius:12px;background:var(--surface);height:158px;display:flex;flex-direction:column;overflow:hidden}
@@ -1689,8 +1690,30 @@ const KINDS=[['day','Concert day','At 8am on the day of a gig'],['news','Gig upd
 const alertsOn=()=>{const a=setRec().alerts;return a&&typeof a==='object'?a:{}};
 const nopes=()=>{const n=setRec().nope;return Array.isArray(n)?n.filter(x=>typeof x==='string'&&x.trim()):[]};
 const isNope=k=>nopes().some(n=>key(n)===k);
-let rkAll=false;
+let rkAll=false,factAt=-1,factNew=true;
+/* One true thing about the rankings and the log, another each time Settings is opened. Only what the saved data shows */
+function myFacts(){
+  const out=[],all=(taste&&Array.isArray(taste.artists)?taste.artists:[]).filter(x=>x&&typeof x.n==='string'&&x.n.trim()),r=(x,f)=>Number.isInteger(x[f])&&x[f]>0&&x[f]<=50?x[f]:0;
+  const th=ord,b=x=>'<b>'+esc(x.n)+'</b>',by=f=>all.filter(x=>r(x,f)).sort((x,y)=>r(x,f)-r(y,f)),s=by('s'),m=by('m');
+  const act=x=>M.A.get(key(x.n)),seen=x=>{const a=act(x);return a&&a.seen||0},gap=x=>r(x,'m')-r(x,'s'),both=all.filter(x=>r(x,'s')&&r(x,'m'));
+  const next=x=>M.up.find(g=>!g.approx&&g.date>today()&&key(g.artist)===key(x.n)),away=g=>Math.round((Date.parse(g.date)-Date.parse(today()))/864e5);
+  const up=[...both].sort((x,y)=>gap(y)-gap(x))[0],down=[...both].sort((x,y)=>gap(x)-gap(y))[0];
+  if(up&&gap(up)>=5)out.push(`Biggest climber: ${b(up)}, from ${th(r(up,'m'))} over six months to ${th(r(up,'s'))} over the past four weeks.`);
+  if(down&&gap(down)<=-5)out.push(`Cooling off: ${b(down)}, from ${th(r(down,'m'))} over six months to ${th(r(down,'s'))} over the past four weeks.`);
+  const fresh=m.length>=50&&s.find(x=>r(x,'s')<=20&&!r(x,'m'));if(fresh)out.push(`New obsession: ${b(fresh)} went straight in at ${th(r(fresh,'s'))} this month, and not even in your top 50 over six months.`);
+  if(s[0]&&m[0]&&s[0]===m[0])out.push(`${b(s[0])} at number 1 for both the past four weeks and the past six months.`);
+  if(m.length>=20){const t=m.slice(0,20),n=t.filter(seen).length;if(n)out.push(`You have seen <b>${n} of your top 20</b> from the past six months live.`)}
+  const no1=s[0];if(no1)out.push(seen(no1)?`Your number 1 this month is ${b(no1)}, and you have seen them live ${times(seen(no1))}.`:next(no1)?`Your number 1 this month is ${b(no1)}, and you are seeing them in <b>${plural(away(next(no1)),'day')}</b>.`:`Your number 1 this month is ${b(no1)}, and you have never seen them live.`);
+  const miss=m.find(x=>!seen(x)&&!next(x));if(miss&&miss!==no1)out.push(`${b(miss)} is the act you play most over six months without having seen or booked them.`);
+  for(const x of s.slice(0,20)){const g=next(x);if(g&&x!==no1){out.push(`${b(x)}, ${th(r(x,'s'))} in your past four weeks, live in <b>${plural(away(g),'day')}</b>.`);break}}
+  const most=[...M.A.values()].filter(a=>a.seen>1).sort((x,y)=>y.seen-x.seen)[0],mx=most&&all.find(x=>key(x.n)===most.k&&r(x,'m'));if(mx)out.push(`The act you have seen most is ${b(mx)}, ${times(most.seen)}, and they are ${th(r(mx,'m'))} in your past six months.`);
+  const lots=[...all].sort((x,y)=>(+y.r||0)-(+x.r||0))[0];if(lots&&+lots.r>=5&&+lots.r<=50)out.push(`At the last update, ${b(lots)} made up <b>${+lots.r} of your last 50 plays</b>.`);
+  const tour=radar&&Array.isArray(radar.acts)?m.slice(0,20).filter(x=>radar.acts.some(a=>a&&key(a.name)===key(x.n)&&Array.isArray(a.dates)&&a.dates.some(d=>d&&d.d>=today()))).length:0;if(tour>1)out.push(`<b>${tour} of your top 20</b> have tour dates coming up.`);
+  return out;
+}
+function myFact(){try{const f=myFacts();if(!f.length)return '';if(factNew||factAt>=f.length){let n;do n=Math.floor(Math.random()*f.length);while(f.length>1&&n===factAt);factAt=n;factNew=false}return `<p class="fact">${f[factAt]}</p>`}catch(e){return ''}}
 function drawSettings(){
+  if(lastView!=='settings')factNew=true;
   $('setBack').href=back==='#settings'?'#gigs':back;
   const a=alertsOn(),on=!!pb.dataset.on;
   $('pushSay').textContent=!canPush?'This browser cannot show notifications.':on?'On for this phone. Choose which ones you get:':'Off for this phone. Turn them on, then choose which ones you get:';
@@ -1699,7 +1722,7 @@ function drawSettings(){
   if(had)for(const i of $('kinds').querySelectorAll('input'))if(i.dataset.kind===had)i.focus();
   /* the two rankings side by side, from the latest listening saved */
   const rk=f=>(taste&&Array.isArray(taste.artists)?taste.artists:[]).filter(x=>x&&typeof x.n==='string'&&Number.isInteger(x[f])&&x[f]>0&&x[f]<=(rkAll?20:10)).sort((x,y)=>x[f]-y[f]),r4=rk('s'),r6=rk('m'),rn=Math.max(r4.length,r6.length);
-  $('topList').innerHTML=rn?`<table class="rkt"><thead><tr><th scope="col" aria-label="Place"></th><th scope="col">Past 4 weeks</th><th scope="col">Past 6 months</th></tr></thead><tbody>${Array.from({length:rn},(_,i)=>`<tr><th scope="row">${i+1}</th><td>${r4[i]?esc(r4[i].n):''}</td><td>${r6[i]?esc(r6[i].n):''}</td></tr>`).join('')}</tbody></table><div class="rkf"><span>${okDay(taste.made)?'Last updated '+esc(dlong(taste.made)):'From Spotify'}</span><button type="button" id="rkMore">${rkAll?'Show top 10':'Show top 20'}</button></div>`
+  $('topList').innerHTML=rn?myFact()+`<table class="rkt"><thead><tr><th scope="col" aria-label="Place"></th><th scope="col">Past 4 weeks</th><th scope="col">Past 6 months</th></tr></thead><tbody>${Array.from({length:rn},(_,i)=>`<tr><th scope="row">${i+1}</th><td>${r4[i]?esc(r4[i].n):''}</td><td>${r6[i]?esc(r6[i].n):''}</td></tr>`).join('')}</tbody></table><div class="rkf"><span>${okDay(taste.made)?'Last updated '+esc(dlong(taste.made)):'From Spotify'}</span><button type="button" id="rkMore">${rkAll?'Show top 10':'Show top 20'}</button></div>`
     :`<p>${taste?'Your rankings are on their way.':'Connect Spotify on the For you page and the artists you play most are listed here.'}</p>`;
   if($('rkMore'))$('rkMore').addEventListener('click',()=>{rkAll=!rkAll;drawSettings();$('rkMore').focus({preventScroll:true})});
   const n=nopes();$('nopeBox').hidden=!n.length;
